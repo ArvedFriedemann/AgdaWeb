@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Editor</title>
+</head>
+
+<body>
+    <h2 id="status">Connecting…</h2>
+    <textarea id="editor" rows="20" cols="60" disabled></textarea><br>
+    <button id="sync" disabled>Sync to server</button>
+
+    <script>
+        const ws = new WebSocket(`ws://${location.host}`);
+        const editor = document.getElementById('editor');
+        const btn = document.getElementById('sync');
+        const status = document.getElementById('status');
+
+        ws.onmessage = (e) => {
+            const msg = JSON.parse(e.data);
+
+            if (msg.type === 'ready') {
+                status.textContent = `Editing: ${msg.filename}`;
+                editor.disabled = false;
+                btn.disabled = false;
+            }
+
+            if (msg.type === 'ack') {
+                status.textContent = `Saved to ${msg.filename} ✓`;
+            }
+        };
+
+        btn.onclick = () => {
+            ws.send(JSON.stringify({ type: 'sync', content: editor.value }));
+            status.textContent = 'Syncing…';
+        };
+    </script>
+</body>
+
+</html>

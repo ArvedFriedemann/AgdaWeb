@@ -2,6 +2,11 @@
 import { spawn, ChildProcessWithoutNullStreams } from 'child_process';
 import { createWriteStream } from 'fs';
 
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { WebSocketServer, WebSocket } from 'ws';
+
 class AgdaServer {
     private readonly agda: ChildProcessWithoutNullStreams
     private readonly listeners: Map<string, ((o: Object) => void)[]> = new Map()
@@ -55,7 +60,61 @@ class AgdaServer {
     }
 }
 
+interface SyncMessage {
+    type: 'sync';
+    content: string;
+}
+
+type ClientMessage = SyncMessage; // extend here as you add more message types
+
+import os from 'os';
+
+function getLocalIP(): string {
+    const interfaces = os.networkInterfaces();
+    for (const iface of Object.values(interfaces)) {
+        for (const config of iface ?? []) {
+            if (config.family === 'IPv4' && !config.internal) {
+                return config.address;
+            }
+        }
+    }
+    return 'localhost';
+}
+
+
 function startServer() {
+    const server = http.createServer((req, res) => {
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        fs.createReadStream(path.join(__dirname, 'index.html')).pipe(res);
+    });
+
+    const wss = new WebSocketServer({ server });
+
+    wss.on('connection', (ws: WebSocket) => {
+        const filename = `session-${Date.now()}.txt`;
+        fs.writeFileSync(filename, '');
+        console.log('Created', filename);
+
+        ws.send(JSON.stringify({ type: 'ready', filename }));
+
+        ws.on('message', (data: Buffer) => {
+            const msg: ClientMessage = JSON.parse(data.toString());
+
+            if (msg.type === 'sync') {
+                fs.writeFileSync(filename, msg.content);
+                ws.send(JSON.stringify({ type: 'ack', filename }));
+            }
+        });
+    });
+
+    server.listen(3000, '0.0.0.0', () => {
+        const ip = getLocalIP();
+        console.log(`Local:   http://localhost:3000`);
+        console.log(`Network: http://${ip}:3000`);
+    });
+
+
+
     const serv = new AgdaServer()
     serv.subscribe('DisplayInfo', (msg) => console.log('[DECODED]:\n' + JSON.stringify(msg)))
     // documentation for commands is in the types in agda/src/full/Agda/Interaction/Base.hs
