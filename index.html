@@ -7,11 +7,22 @@
 </head>
 
 <body>
-    <h2 id="status">Connecting…</h2>
-    <textarea id="editor" rows="20" cols="60" disabled></textarea><br>
+    <h2 id="status">Connecting...</h2>
+    <!-- <textarea id="editor" rows="20" cols="60" disabled></textarea> -->
+    <div id="editor"></div>
+    <br>
     <button id="sync" disabled>Sync to server</button>
 
-    <script>
+    <script type="module">
+        // import { EditorState, RangeSetBuilder } from "@codemirror/state"
+        // import { EditorView, keymap, Decoration } from "@codemirror/view"
+        // import { defaultKeymap } from "@codemirror/commands"
+        // import { basicSetup} from "codemirror"
+        import { EditorState, RangeSetBuilder } from "https://esm.sh/@codemirror/state"
+        import { EditorView, keymap, Decoration } from "https://esm.sh/@codemirror/view"
+        import { defaultKeymap } from "https://esm.sh/@codemirror/commands"
+        import { basicSetup } from "https://esm.sh/codemirror"
+
         const ws = new WebSocket(`ws://${location.host}`);
         const editor = document.getElementById('editor');
         const btn = document.getElementById('sync');
@@ -31,11 +42,59 @@
             }
         };
 
+        const holeMark = Decoration.mark({
+            class: "agda-hole"
+        })
+
+        const builder = new RangeSetBuilder()
+        for (const goal of [{ from: 1, to: 5 }, { from: 8, to: 20 }]) {
+            builder.add(
+                goal.from,
+                goal.to,
+                holeMark
+            )
+        }
+        const holeDecorations = builder.finish()
+
+
+        let startState = EditorState.create({
+            doc: "Hello World\n Hello World\n Hello World",
+            extensions: [
+                basicSetup,
+                EditorView.decorations.of(holeDecorations)
+            ]
+        })
+
+        let view = new EditorView({
+            state: startState,
+            parent: document.getElementById('editor')
+        })
+
         btn.onclick = () => {
-            ws.send(JSON.stringify({ type: 'sync', content: editor.value }));
-            status.textContent = 'Syncing…';
+            ws.send(JSON.stringify({ type: 'sync', content: view.state.doc.toString() }));
+            status.textContent = 'Syncing...';
         };
     </script>
 </body>
+
+<style>
+    .agda-hole {
+        background: rgba(120, 180, 255, 0.18);
+        border: 1px solid rgba(120, 180, 255, 0.45);
+        border-radius: 6px;
+        padding: 0 2px;
+
+        transition: all 120ms ease;
+        cursor: pointer;
+    }
+
+    .agda-hole:hover {
+        background: rgba(120, 180, 255, 0.28);
+        border-color: rgba(120, 180, 255, 0.75);
+
+        box-shadow:
+            0 0 0 2px rgba(120, 180, 255, 0.12);
+    }
+</style>
 
 </html>

@@ -5,7 +5,8 @@
     "start": "tsx main.ts"
   },
   "dependencies": {
-    "ws": "^8.18.0"
+    "ws": "^8.18.0",
+    "codemirror": "^5.65.21"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
