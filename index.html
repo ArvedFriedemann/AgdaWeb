@@ -7,7 +7,7 @@
 </head>
 
 <body>
-    <h2 id="status">Connecting...</h2>
+    <h2 id="status" class="text-wrap">Connecting...</h2>
     <!-- <textarea id="editor" rows="20" cols="60" disabled></textarea> -->
     <div id="editor"></div>
     <br>
@@ -41,8 +41,13 @@
                 status.textContent = `Saved to ${msg.filename} ✓`;
             }
 
-            if(msg.kind === 'holes'){
-                status.textContent = `received holes message: ${JSON.stringify(msg)}`
+            if (msg.kind === 'holes') {
+                if (msg.content.info.kind === 'Error') {
+                    // status.textContent = `Error: ${JSON.stringify(msg)}`
+                    status.textContent = `Error: ${msg.content.info.error.message.split('\n').slice(1).join('\n')}`
+                } else {
+                    status.textContent = `received holes message: ${JSON.stringify(msg)}`
+                }
             }
         };
 
@@ -77,7 +82,7 @@
 
 
         let startState = EditorState.create({
-            doc: "Hello World\n Hello World\n Hello World",
+            doc: "data Test : Set where\n \ntest : Test\ntest = {!!} ",
             extensions: [
                 basicSetup,
                 holeField
@@ -113,6 +118,10 @@
 
         box-shadow:
             0 0 0 2px rgba(120, 180, 255, 0.12);
+    }
+
+    .text-wrap {
+        white-space: pre;
     }
 </style>
 
