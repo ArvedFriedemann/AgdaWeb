@@ -11,6 +11,7 @@ class AgdaServer {
     private readonly agda: ChildProcessWithoutNullStreams
     private readonly listeners: Map<string, ((o: Object) => void)[]> = new Map()
     public constructor() {
+        //TODO: Despawn manually!
         this.agda = spawn('agda', ['--interaction-json'], {
             cwd: './',
             stdio: ['pipe', 'pipe', 'pipe']
@@ -47,6 +48,7 @@ class AgdaServer {
 
     private runCommand(cmd: String) {
         this.agda.stdin.write(cmd + '\n')
+        
     }
 
     public load(adr: String) {
@@ -61,7 +63,7 @@ class AgdaServer {
 }
 
 interface SyncMessage {
-    type: 'sync';
+    kind: 'SaveAndTypecheck';
     content: string;
 }
 
@@ -83,6 +85,8 @@ function getLocalIP(): string {
 
 
 function startServer() {
+
+
     const server = http.createServer((req, res) => {
         res.writeHead(200, { 'Content-Type': 'text/html' });
         fs.createReadStream(path.join(__dirname, 'index.html')).pipe(res);
@@ -91,18 +95,23 @@ function startServer() {
     const wss = new WebSocketServer({ server });
 
     wss.on('connection', (ws: WebSocket) => {
-        const filename = `session-${Date.now()}.txt`;
-        fs.writeFileSync(filename, '');
-        console.log('Created', filename);
+        const AgdaServ = new AgdaServer()
 
-        ws.send(JSON.stringify({ type: 'ready', filename }));
+        const filename = `./sessions/session-${Date.now()}.agda`
+        fs.writeFileSync(filename, '')
+        console.log('Created', filename)
+
+        ws.send(JSON.stringify({ kind: 'ready', filename }))
+
+        AgdaServ.subscribe('DisplayInfo', (msg) => ws.send(JSON.stringify({ kind: 'holes', content: msg})))
 
         ws.on('message', (data: Buffer) => {
-            const msg: ClientMessage = JSON.parse(data.toString());
+            const msg: ClientMessage = JSON.parse(data.toString())
 
-            if (msg.type === 'sync') {
-                fs.writeFileSync(filename, msg.content);
-                ws.send(JSON.stringify({ type: 'ack', filename }));
+            if (msg.kind === 'SaveAndTypecheck') {
+                fs.writeFileSync(filename, msg.content)
+                ws.send(JSON.stringify({ kind: 'ack', filename: filename}))
+                AgdaServ.load(filename)                
             }
         });
     });
@@ -114,11 +123,9 @@ function startServer() {
     });
 
 
-
-    const serv = new AgdaServer()
-    serv.subscribe('DisplayInfo', (msg) => console.log('[DECODED]:\n' + JSON.stringify(msg)))
+    // AgdaServ.subscribe('DisplayInfo', (msg) => console.log('[DECODED]:\n' + JSON.stringify(msg)))
     // documentation for commands is in the types in agda/src/full/Agda/Interaction/Base.hs
-    serv.load('./testfiles/Test.agda')
+    // AgdaServ.load('./testfiles/Test.agda')
 }
 
 startServer()

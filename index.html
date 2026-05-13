@@ -11,14 +11,14 @@
     <!-- <textarea id="editor" rows="20" cols="60" disabled></textarea> -->
     <div id="editor"></div>
     <br>
-    <button id="sync" disabled>Sync to server</button>
+    <button id="sync" disabled>Save and typecheck</button>
 
     <script type="module">
         // import { EditorState, RangeSetBuilder } from "@codemirror/state"
         // import { EditorView, keymap, Decoration } from "@codemirror/view"
         // import { defaultKeymap } from "@codemirror/commands"
         // import { basicSetup} from "codemirror"
-        import { EditorState, RangeSetBuilder } from "https://esm.sh/@codemirror/state"
+        import { EditorState, RangeSetBuilder, StateField } from "https://esm.sh/@codemirror/state"
         import { EditorView, keymap, Decoration } from "https://esm.sh/@codemirror/view"
         import { defaultKeymap } from "https://esm.sh/@codemirror/commands"
         import { basicSetup } from "https://esm.sh/codemirror"
@@ -31,37 +31,56 @@
         ws.onmessage = (e) => {
             const msg = JSON.parse(e.data);
 
-            if (msg.type === 'ready') {
+            if (msg.kind === 'ready') {
                 status.textContent = `Editing: ${msg.filename}`;
                 editor.disabled = false;
                 btn.disabled = false;
             }
 
-            if (msg.type === 'ack') {
+            if (msg.kind === 'ack') {
                 status.textContent = `Saved to ${msg.filename} ✓`;
             }
+
+            if(msg.kind === 'holes'){
+                status.textContent = `received holes message: ${JSON.stringify(msg)}`
+            }
         };
+
+        const holeField = StateField.define({
+
+            create() {
+                const builder = new RangeSetBuilder()
+                for (const goal of [{ from: 1, to: 5 }, { from: 8, to: 20 }]) {
+                    builder.add(
+                        goal.from,
+                        goal.to,
+                        holeMark
+                    )
+                }
+                return builder.finish()
+            },
+
+            update(decorations, tr) {
+
+                // move decorations along with edits
+                return decorations.map(tr.changes)
+            },
+
+            provide: f =>
+                EditorView.decorations.from(f)
+        })
 
         const holeMark = Decoration.mark({
             class: "agda-hole"
         })
 
-        const builder = new RangeSetBuilder()
-        for (const goal of [{ from: 1, to: 5 }, { from: 8, to: 20 }]) {
-            builder.add(
-                goal.from,
-                goal.to,
-                holeMark
-            )
-        }
-        const holeDecorations = builder.finish()
 
 
         let startState = EditorState.create({
             doc: "Hello World\n Hello World\n Hello World",
             extensions: [
                 basicSetup,
-                EditorView.decorations.of(holeDecorations)
+                holeField
             ]
         })
 
@@ -71,7 +90,7 @@
         })
 
         btn.onclick = () => {
-            ws.send(JSON.stringify({ type: 'sync', content: view.state.doc.toString() }));
+            ws.send(JSON.stringify({ kind: 'SaveAndTypecheck', content: view.state.doc.toString() }));
             status.textContent = 'Syncing...';
         };
     </script>
