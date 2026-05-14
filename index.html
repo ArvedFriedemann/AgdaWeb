@@ -143,6 +143,7 @@
                     // console.log(`Clicked hole ${hole.id}`);
                     // GoalHeader.textContent = `Goal ${hole.id}:`
                     ws.send(JSON.stringify({ kind: 'HoleInformation', holeId: hole.id }))
+                    // ws.send(JSON.stringify({ kind: 'Infer', holeId: hole.id , content:  }))
                     return false;
                 }
                 return false;
@@ -256,7 +257,7 @@
                 }
             }
 
-            if (msg.kind = 'highlight') {
+            if (msg.kind === 'highlight') {
                 try {
                     let hadError = false
                     const ranges = []
