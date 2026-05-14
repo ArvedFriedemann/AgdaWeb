@@ -118,6 +118,23 @@
         };
 
 
+        function extractRange(str) {
+            // Multi-line: LINE.COL-LINE.COL
+            const multi = str.match(/(\d+)\.(\d+)-(\d+)\.(\d+)/);
+            if (multi) return {
+                start: { line: parseInt(multi[1]), col: parseInt(multi[2]) },
+                end: { line: parseInt(multi[3]), col: parseInt(multi[4]) },
+            };
+
+            // Single-line: LINE.COL-COL
+            const single = str.match(/(\d+)\.(\d+)-(\d+)/);
+            if (single) return {
+                start: { line: parseInt(single[1]), col: parseInt(single[2]) },
+                end: { line: parseInt(single[1]), col: parseInt(single[3]) },
+            };
+
+            return null;
+        }
 
         ws.onmessage = (e) => {
             const msg = JSON.parse(e.data);
@@ -137,6 +154,22 @@
                     // status.textContent = `Error: ${JSON.stringify(msg)}`
                     status.textContent = `Error: ${msg.content.info.error.message.split('\n').slice(1).join('\n')}`
                     // status.textContent = `Error: ${JSON.stringify(msg,null,"\t")}`
+                } else if ('errors' in msg.content.info) {
+                    let content = ''
+                    const ranges = []
+                    for (const e of msg.content.info.errors) {
+                        const lines = e.message.split('\n');
+                        const firstLine = lines[0];
+                        const lastLine = lines[lines.length - 1];
+                        const body = lines.slice(1, -1).join('\n');
+                        const position = extractRange(lastLine)
+                        content += body + "\n"
+                        ranges.push({
+                            from: view.state.doc.line(position.start.line).from + position.start.col - 1, 
+                            to:   view.state.doc.line(position.end.line).from + position.end.col - 1})
+                    }
+                    view.dispatch({ effects: setErrorHighlight.of(ranges) })
+                    status.textContent = `Error: ${content}`
                 } else {
                     status.textContent = `Loaded!` // ${JSON.stringify(msg, null, "\t")}`
                     const rawHoles = msg.content.info.visibleGoals
@@ -159,7 +192,7 @@
                     for (const pl of msg.content.info.payload) {
                         if (pl.atoms.includes("error")) {
                             console.log(`received payload ${JSON.stringify(pl, null, "\t")}`)
-                            ranges.push({from: pl.range[0]-1, to: pl.range[1]-1})
+                            ranges.push({ from: pl.range[0] - 1, to: pl.range[1] - 1 })
                             hadError = true
                         }
                     }
@@ -169,7 +202,7 @@
                         // status.textContent = `Errors at: ${JSON.stringify(ranges, null, "\t")}`
                     }
                 } catch (e) {
-                    console.log(e)
+                    // console.log(e)
                 }
             }
         };
