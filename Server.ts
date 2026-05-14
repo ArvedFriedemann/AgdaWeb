@@ -61,9 +61,10 @@ class AgdaServer {
         this.runCommand(`IOTCM "${adr}" None Direct (Cmd_goal_type_context Normalised ${id} noRange "")`)
     }
 
-    public holeType(adr:String, id: number) {
+    public holeType(adr:String, id: number, cont: String) {
+        if(cont.length === 0){return}
         //TODO: WARNING: Verify proper address here!
-        // this.runCommand(`IOTCM "${adr}" None Direct (Cmd_infer Normalised ${id} noRange "")`)
+        this.runCommand(`IOTCM "${adr}" None Direct (Cmd_infer Normalised ${id} noRange "${cont}")`)
     }
 
     public subscribe(type: string, ctd: (o: Object) => void) {
@@ -75,7 +76,7 @@ class AgdaServer {
 type SyncMessage = 
     { kind: 'SaveAndTypecheck', content: string }
     | { kind: 'HoleInformation', holeId: number }
-    | { kind: 'HoleType', holeId: number }
+    | { kind: 'HoleType', holeId: number, holeContent: string }
 
 type ClientMessage = SyncMessage; // extend here as you add more message types
 
@@ -128,7 +129,7 @@ function startServer() {
                 AgdaServ.holeInfo(filename, msg.holeId)
             }
             if (msg.kind === 'HoleType') {
-                AgdaServ.holeType(filename, msg.holeId)
+                AgdaServ.holeType(filename, msg.holeId, msg.holeContent)
             }
         });
     });

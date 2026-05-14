@@ -21,6 +21,7 @@
         <!-- Right: Goals panel -->
         <div style="flex: 1;">
             <h3 id="GoalHeader">Goal:</h3>
+            <h3 id="GoalHave"></h3>
             <div id="goal-context" style="min-height: 200px;">
                 (no goals yet)
             </div>
@@ -53,6 +54,7 @@
         const status = document.getElementById('status');
 
         const GoalHeader = document.getElementById('GoalHeader');
+        const GoalHave = document.getElementById('GoalHave');
         const GoalContext = document.getElementById('goal-context');
 
 
@@ -143,8 +145,16 @@
                     // console.log(`Clicked hole ${hole.id}`);
                     // GoalHeader.textContent = `Goal ${hole.id}:`
                     ws.send(JSON.stringify({ kind: 'HoleInformation', holeId: hole.id }))
-                    ws.send(JSON.stringify({ kind: 'HoleType', holeId: hole.id }))
-                    // ws.send(JSON.stringify({ kind: 'Infer', holeId: hole.id , content:  }))
+
+                    const holeContent = view.state.doc
+                        .sliceString(hole.from, hole.to)
+                        .replace(/^\{!/, '').replace(/!\}$/, '')
+                        .trim();
+                    if (holeContent.length === 0) {
+                        GoalHave.textContent = ""
+                    } else {
+                        ws.send(JSON.stringify({ kind: 'HoleType', holeId: hole.id, holeContent: holeContent }))
+                    }
                     return false;
                 }
                 return false;
@@ -171,7 +181,7 @@
 
         // view.dispatch({effects: setGoalHighlight.of([{ from: 25, to: 30 }])})
 
-        function saveAndTypecheck(){
+        function saveAndTypecheck() {
             ws.send(JSON.stringify({ kind: 'SaveAndTypecheck', content: view.state.doc.toString() }));
             status.textContent = 'Syncing...';
         }
@@ -235,15 +245,19 @@
                     view.dispatch({ effects: setErrorHighlight.of(ranges) })
                     status.textContent = `Error: ${content}`
                 } else if ('goalInfo' in msg.content.info) {
-                    GoalHeader.textContent = `Goal: ${msg.content.info.goalInfo.type}`
-                    let context = ''
-                    for(const {binding, reifiedName, inScope} of msg.content.info.goalInfo.entries){
-                        if(!inScope){
-                            context += '(not in Scope) '
+                    if ('expr' in msg.content.info.goalInfo) {
+                        GoalHave.textContent = `Have: ${msg.content.info.goalInfo.expr}`
+                    } else {
+                        GoalHeader.textContent = `Goal: ${msg.content.info.goalInfo.type}`
+                        let context = ''
+                        for (const { binding, reifiedName, inScope } of msg.content.info.goalInfo.entries) {
+                            if (!inScope) {
+                                context += '(not in Scope) '
+                            }
+                            context += reifiedName + ' : ' + binding
                         }
-                        context += reifiedName + ' : ' + binding 
+                        GoalContext.textContent = context
                     }
-                    GoalContext.textContent = context
                 } else {
                     status.textContent = `Loaded!` // ${JSON.stringify(msg, null, "\t")}`
                     const rawHoles = msg.content.info.visibleGoals
