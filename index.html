@@ -154,7 +154,7 @@
                     // status.textContent = `Error: ${JSON.stringify(msg)}`
                     status.textContent = `Error: ${msg.content.info.error.message.split('\n').slice(1).join('\n')}`
                     // status.textContent = `Error: ${JSON.stringify(msg,null,"\t")}`
-                } else if ('errors' in msg.content.info) {
+                } else if ('errors' in msg.content.info && msg.content.info.errors.length > 0) {
                     let content = ''
                     const ranges = []
                     for (const e of msg.content.info.errors) {
