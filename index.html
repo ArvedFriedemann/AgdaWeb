@@ -32,9 +32,12 @@
         export const setGoalHighlight = StateEffect.define()
         export const setErrorHighlight = StateEffect.define()
 
-        const holeMark = Decoration.mark({
-            class: "agda-hole"
-        })
+        function makeHoleMark(id) {
+            return Decoration.mark({
+                class: "agda-hole",
+                id  // stored on the decoration spec
+            });
+        }
         const errorMark = Decoration.mark({
             class: "agda-error"
         })
@@ -73,11 +76,11 @@
                     }
                     if (effect.is(setGoalHighlight)) {
                         const builder = new RangeSetBuilder()
-                        for (const { from, to } of effect.value) {
+                        for (const { id, from, to } of effect.value) {
                             builder.add(
                                 from,
                                 to,
-                                holeMark
+                                makeHoleMark(id)
                             )
                         }
                         return builder.finish()
@@ -91,14 +94,39 @@
                 EditorView.decorations.from(f)
         })
 
+        function findHoleAtPos(holeDecorations, pos) {
+            let found = null;
+            holeDecorations.between(pos, pos, (from, to, deco) => {
+                found = { from, to, id: deco.spec.id };
+                return false;
+            });
+            return found;
+        }
 
+        const holeClickHandler = EditorView.domEventHandlers({
+            mousedown(event, view) {
+                const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+                if (pos == null) return false;
+
+                const holeDecorations = view.state.field(holeField);
+                const hole = findHoleAtPos(holeDecorations, pos);
+
+                if (hole) {
+                    event.preventDefault();
+                    console.log(`Clicked hole ${hole.id}`);
+                    return true;
+                }
+                return false;
+            }
+        });
 
 
         let startState = EditorState.create({
             doc: "data Test : Set where\n \ntest : Test\ntest = {!!} ",
             extensions: [
                 basicSetup,
-                holeField
+                holeField,
+                holeClickHandler
             ]
         })
 
@@ -165,8 +193,9 @@
                         const position = extractRange(lastLine)
                         content += body + "\n"
                         ranges.push({
-                            from: view.state.doc.line(position.start.line).from + position.start.col - 1, 
-                            to:   view.state.doc.line(position.end.line).from + position.end.col - 1})
+                            from: view.state.doc.line(position.start.line).from + position.start.col - 1,
+                            to: view.state.doc.line(position.end.line).from + position.end.col - 1
+                        })
                     }
                     view.dispatch({ effects: setErrorHighlight.of(ranges) })
                     status.textContent = `Error: ${content}`
