@@ -7,19 +7,19 @@
 </head>
 
 <body>
-    <h2 id="status" class="text-wrap">Connecting...</h2>
+    <button id="sync" disabled>Save and typecheck</button>
 
-    <div style="display: flex; gap: 12px; align-items: flex-start;">
+    <div class="main-flex">
 
         <!-- Left: Editor -->
-        <div style="flex: 2;">
+        <div class="editor-col">
             <div id="editor"></div>
-            <br>
-            <button id="sync" disabled>Save and typecheck</button>
+            <!-- <br> -->
+            <h2 id="status" class="text-wrap">Connecting...</h2>
         </div>
 
         <!-- Right: Goals panel -->
-        <div style="flex: 1;">
+        <div class="goals-col">
             <h3 id="GoalHeader">Goal:</h3>
             <h3 id="GoalHave"></h3>
             <div id="goal-context" style="min-height: 200px;">
@@ -28,12 +28,12 @@
 
             <br>
 
-            <div id="goal-buttons">
+            <!-- <div id="goal-buttons">
                 <button id="intro">Intro</button>
                 <button id="split">Split</button>
                 <button id="rewrite">Rewrite</button>
                 <button id="solve">Solve</button>
-            </div>
+            </div> -->
         </div>
 
     </div>
@@ -326,7 +326,50 @@
     }
 
     .text-wrap {
-        white-space: pre;
+        /* white-space: pre; */
+        white-space: pre-wrap;
+    }
+
+    button {
+        padding: 6px 14px;
+        margin: 14px 6px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        background: #f5f5f5;
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+    button:hover:not(:disabled) {
+        background: #e8e8e8;
+        border-color: #aaa;
+    }
+
+    .main-flex {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .editor-col {
+        flex: 2;
+        min-width: 280px;
+        display: flex;
+        flex-direction: column;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        max-width: 100%;
+    }
+
+    .goals-col {
+        flex: 1;
+        min-width: 220px;
+    }
+
+    #editor {
+        max-height: 60vh;
+        overflow-y: auto;
     }
 </style>
 
