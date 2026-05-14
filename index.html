@@ -18,7 +18,7 @@
         // import { EditorView, keymap, Decoration } from "@codemirror/view"
         // import { defaultKeymap } from "@codemirror/commands"
         // import { basicSetup} from "codemirror"
-        import { EditorState, RangeSetBuilder, StateField } from "https://esm.sh/@codemirror/state"
+        import { EditorState, RangeSetBuilder, StateField, StateEffect } from "https://esm.sh/@codemirror/state"
         import { EditorView, keymap, Decoration } from "https://esm.sh/@codemirror/view"
         import { defaultKeymap } from "https://esm.sh/@codemirror/commands"
         import { basicSetup } from "https://esm.sh/codemirror"
@@ -27,6 +27,11 @@
         const editor = document.getElementById('editor');
         const btn = document.getElementById('sync');
         const status = document.getElementById('status');
+
+
+        export const setHighlight = StateEffect.define()
+
+
 
         ws.onmessage = (e) => {
             const msg = JSON.parse(e.data);
@@ -51,33 +56,51 @@
             }
         };
 
+        const holeMark = Decoration.mark({
+            class: "agda-hole"
+        })
+
         const holeField = StateField.define({
 
             create() {
-                const builder = new RangeSetBuilder()
-                for (const goal of [{ from: 1, to: 5 }, { from: 8, to: 20 }]) {
-                    builder.add(
-                        goal.from,
-                        goal.to,
-                        holeMark
-                    )
-                }
-                return builder.finish()
+                // const builder = new RangeSetBuilder()
+                // for (const goal of [{ from: 1, to: 5 }, { from: 8, to: 20 }]) {
+                //     builder.add(
+                //         goal.from,
+                //         goal.to,
+                //         holeMark
+                //     )
+                // }
+                // return builder.finish()
+                return Decoration.none
             },
 
             update(decorations, tr) {
 
                 // move decorations along with edits
-                return decorations.map(tr.changes)
+                decorations.map(tr.changes)
+
+                for (const effect of tr.effects) {
+                    if (effect.is(setHighlight)) {
+                        const builder = new RangeSetBuilder()
+                        for (const { from, to } of effect.value) {
+                            builder.add(
+                                from,
+                                to,
+                                holeMark
+                            )
+                        }
+                        return builder.finish()
+                    }
+                }
+
+                return decorations
             },
 
             provide: f =>
                 EditorView.decorations.from(f)
         })
 
-        const holeMark = Decoration.mark({
-            class: "agda-hole"
-        })
 
 
 
@@ -93,6 +116,11 @@
             state: startState,
             parent: document.getElementById('editor')
         })
+
+        view.dispatch({effects: setHighlight.of([{ from: 1, to: 5 }, { from: 8, to: 20 }])})
+
+
+        view.dispatch({effects: setHighlight.of([{ from: 25, to: 30 }])})
 
         btn.onclick = () => {
             ws.send(JSON.stringify({ kind: 'SaveAndTypecheck', content: view.state.doc.toString() }));
