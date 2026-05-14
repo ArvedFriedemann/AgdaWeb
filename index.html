@@ -8,10 +8,34 @@
 
 <body>
     <h2 id="status" class="text-wrap">Connecting...</h2>
-    <!-- <textarea id="editor" rows="20" cols="60" disabled></textarea> -->
-    <div id="editor"></div>
-    <br>
-    <button id="sync" disabled>Save and typecheck</button>
+
+    <div style="display: flex; gap: 12px; align-items: flex-start;">
+
+        <!-- Left: Editor -->
+        <div style="flex: 2;">
+            <div id="editor"></div>
+            <br>
+            <button id="sync" disabled>Save and typecheck</button>
+        </div>
+
+        <!-- Right: Goals panel -->
+        <div style="flex: 1;">
+            <h3 id="GoalHeader">Goal:</h3>
+            <div id="goal-context" style="min-height: 200px;">
+                (no goals yet)
+            </div>
+
+            <br>
+
+            <div id="goal-buttons">
+                <button id="intro">Intro</button>
+                <button id="split">Split</button>
+                <button id="rewrite">Rewrite</button>
+                <button id="solve">Solve</button>
+            </div>
+        </div>
+
+    </div>
 
     <script type="module">
         // import { EditorState, RangeSetBuilder } from "@codemirror/state"
@@ -27,6 +51,8 @@
         const editor = document.getElementById('editor');
         const btn = document.getElementById('sync');
         const status = document.getElementById('status');
+
+        const GoalHeader = document.getElementById('GoalHeader');
 
 
         export const setGoalHighlight = StateEffect.define()
@@ -113,7 +139,8 @@
 
                 if (hole) {
                     event.preventDefault();
-                    console.log(`Clicked hole ${hole.id}`);
+                    // console.log(`Clicked hole ${hole.id}`);
+                    GoalHeader.textContent = `Goal: ${hole.id}`
                     return true;
                 }
                 return false;
@@ -122,7 +149,7 @@
 
 
         let startState = EditorState.create({
-            doc: "data Test : Set where\n \ntest : Test\ntest = {!!} ",
+            doc: "data Test : Set where\n \ntest : Test\ntest = {!!}\n\ntest2 : Test\ntest2 = {!!}",
             extensions: [
                 basicSetup,
                 holeField,
