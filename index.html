@@ -53,6 +53,7 @@
         const status = document.getElementById('status');
 
         const GoalHeader = document.getElementById('GoalHeader');
+        const GoalContext = document.getElementById('goal-context');
 
 
         export const setGoalHighlight = StateEffect.define()
@@ -138,11 +139,11 @@
                 const hole = findHoleAtPos(holeDecorations, pos);
 
                 if (hole) {
-                    event.preventDefault();
+                    // event.preventDefault();
                     // console.log(`Clicked hole ${hole.id}`);
-                    GoalHeader.textContent = `Goal ${hole.id}:`
+                    // GoalHeader.textContent = `Goal ${hole.id}:`
                     ws.send(JSON.stringify({ kind: 'HoleInformation', holeId: hole.id }))
-                    return true;
+                    return false;
                 }
                 return false;
             }
@@ -227,6 +228,16 @@
                     }
                     view.dispatch({ effects: setErrorHighlight.of(ranges) })
                     status.textContent = `Error: ${content}`
+                } else if ('goalInfo' in msg.content.info) {
+                    GoalHeader.textContent = `Goal: ${msg.content.info.goalInfo.type}`
+                    let context = ''
+                    for(const {binding, reifiedName, inScope} of msg.content.info.goalInfo.entries){
+                        if(!inScope){
+                            context += '(not in Scope) '
+                        }
+                        context += reifiedName + ' : ' + binding 
+                    }
+                    GoalContext.textContent = context
                 } else {
                     status.textContent = `Loaded!` // ${JSON.stringify(msg, null, "\t")}`
                     const rawHoles = msg.content.info.visibleGoals
