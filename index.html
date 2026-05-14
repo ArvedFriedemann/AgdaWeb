@@ -21,13 +21,11 @@
 
         <!-- Right: Goals panel -->
         <div class="goals-col">
-            <h3 id="GoalHeader">Goal:</h3>
-            <h3 id="GoalHave"></h3>
-            <div id="goal-context" style="min-height: 200px;">
+            <div class="goal-header" id="GoalHeader">Goal:</div>
+            <div class="goal-header" id="GoalHave"></div>
+            <div id="goal-context">
                 (no goals yet)
             </div>
-
-            <br>
 
             <div id="goal-buttons">
                 <!-- <button id="split">Split</button>
@@ -277,13 +275,13 @@
                     if ('expr' in msg.content.info.goalInfo) {
                         GoalHave.textContent = `Have: ${msg.content.info.goalInfo.expr}`
                     } else {
-                        GoalHeader.textContent = `Goal: ${msg.content.info.goalInfo.type}`
+                        GoalHeader.textContent = `Goal:  ${msg.content.info.goalInfo.type}`
                         let context = ''
                         for (const { binding, reifiedName, inScope } of msg.content.info.goalInfo.entries) {
                             if (!inScope) {
                                 context += '(not in Scope) '
                             }
-                            context += reifiedName + ' : ' + binding
+                            context += reifiedName + ' : ' + binding + '\n'
                         }
                         GoalContext.textContent = context
                     }
@@ -335,6 +333,7 @@
 
         transition: all 120ms ease;
         cursor: pointer;
+        style="min-height: 200px;"
     }
 
     .agda-hole:hover {
@@ -357,6 +356,13 @@
     .text-wrap {
         /* white-space: pre; */
         white-space: pre-wrap;
+    }
+
+    .goal-header {
+        margin: 0 0 4px 0;
+        line-height: 1.3;
+        font-weight: bold;
+        font-size: 1.1em;
     }
 
     button {
@@ -394,6 +400,15 @@
     .goals-col {
         flex: 1;
         min-width: 220px;
+        white-space: pre-wrap;
+
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        
+        overflow-wrap: anywhere;
+        word-break: break-word;
     }
 
     #editor {
@@ -402,6 +417,7 @@
     }
 
     #goal-context {
+        min-height: 0;
         max-height: 60vh;
         overflow-y: auto;
     }
