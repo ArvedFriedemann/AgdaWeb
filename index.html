@@ -8,6 +8,7 @@
 
 <body>
     <button id="sync" disabled>Save and typecheck</button>
+    <button id="give">Give</button>
 
     <div class="main-flex">
 
@@ -28,12 +29,11 @@
 
             <br>
 
-            <!-- <div id="goal-buttons">
-                <button id="intro">Intro</button>
-                <button id="split">Split</button>
+            <div id="goal-buttons">
+                <!-- <button id="split">Split</button>
                 <button id="rewrite">Rewrite</button>
-                <button id="solve">Solve</button>
-            </div> -->
+                <button id="solve">Solve</button> -->
+            </div>
         </div>
 
     </div>
@@ -47,6 +47,7 @@
         import { EditorView, keymap, Decoration } from "https://esm.sh/@codemirror/view"
         import { defaultKeymap } from "https://esm.sh/@codemirror/commands"
         import { basicSetup } from "https://esm.sh/codemirror"
+        import { insertTab } from "https://esm.sh/@codemirror/commands"
 
         const ws = new WebSocket(`ws://${location.host}`);
         const editor = document.getElementById('editor');
@@ -56,6 +57,7 @@
         const GoalHeader = document.getElementById('GoalHeader');
         const GoalHave = document.getElementById('GoalHave');
         const GoalContext = document.getElementById('goal-context');
+        const giveButton = document.getElementById('give');
 
 
         export const setGoalHighlight = StateEffect.define()
@@ -167,7 +169,14 @@
             extensions: [
                 basicSetup,
                 holeField,
-                holeClickHandler
+                holeClickHandler,
+                keymap.of([{
+                    key: "Tab",
+                    run: (view) => {
+                        view.dispatch(view.state.replaceSelection("    "));
+                        return true;
+                    }
+                }])
             ]
         })
 
@@ -188,6 +197,26 @@
 
         btn.onclick = () => {
             saveAndTypecheck()
+        };
+
+        give.onclick = () => {
+            const holeDecorations = view.state.field(holeField);
+            const pos = view.state.selection.main.head;
+            const hole = findHoleAtPos(holeDecorations, pos);
+            if (!hole) return;
+
+            const holeContent = view.state.doc
+                .sliceString(hole.from, hole.to)
+                .replace(/^\{!/, '').replace(/!\}$/, '')
+                .trim();
+
+            if (!holeContent) return;
+
+            view.dispatch({
+                changes: { from: hole.from, to: hole.to, insert: holeContent }
+            });
+
+            saveAndTypecheck();
         };
 
 
@@ -368,6 +397,11 @@
     }
 
     #editor {
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+
+    #goal-context {
         max-height: 60vh;
         overflow-y: auto;
     }
