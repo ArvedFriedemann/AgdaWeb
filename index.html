@@ -53,7 +53,7 @@
             update(decorations, tr) {
 
                 // move decorations along with edits
-                decorations.map(tr.changes)
+                decorations = decorations.map(tr.changes)
 
                 for (const effect of tr.effects) {
                     if (effect.is(setHighlight)) {
