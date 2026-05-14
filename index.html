@@ -31,31 +31,6 @@
 
         export const setHighlight = StateEffect.define()
 
-
-
-        ws.onmessage = (e) => {
-            const msg = JSON.parse(e.data);
-
-            if (msg.kind === 'ready') {
-                status.textContent = `Editing: ${msg.filename}`;
-                editor.disabled = false;
-                btn.disabled = false;
-            }
-
-            if (msg.kind === 'ack') {
-                status.textContent = `Saved to ${msg.filename} ✓`;
-            }
-
-            if (msg.kind === 'holes') {
-                if (msg.content.info.kind === 'Error') {
-                    // status.textContent = `Error: ${JSON.stringify(msg)}`
-                    status.textContent = `Error: ${msg.content.info.error.message.split('\n').slice(1).join('\n')}`
-                } else {
-                    status.textContent = `received holes message: ${JSON.stringify(msg)}`
-                }
-            }
-        };
-
         const holeMark = Decoration.mark({
             class: "agda-hole"
         })
@@ -117,14 +92,70 @@
             parent: document.getElementById('editor')
         })
 
-        view.dispatch({effects: setHighlight.of([{ from: 1, to: 5 }, { from: 8, to: 20 }])})
+        // view.dispatch({effects: setHighlight.of([{ from: 1, to: 5 }, { from: 8, to: 20 }])})
 
 
-        view.dispatch({effects: setHighlight.of([{ from: 25, to: 30 }])})
+        // view.dispatch({effects: setHighlight.of([{ from: 25, to: 30 }])})
 
         btn.onclick = () => {
             ws.send(JSON.stringify({ kind: 'SaveAndTypecheck', content: view.state.doc.toString() }));
             status.textContent = 'Syncing...';
+        };
+
+
+
+        ws.onmessage = (e) => {
+            const msg = JSON.parse(e.data);
+
+            if (msg.kind === 'ready') {
+                status.textContent = `Editing: ${msg.filename}`;
+                editor.disabled = false;
+                btn.disabled = false;
+            }
+
+            if (msg.kind === 'ack') {
+                status.textContent = `Saved to ${msg.filename} ✓`;
+            }
+
+            if (msg.kind === 'holes') {
+                if (msg.content.info.kind === 'Error') {
+                    // status.textContent = `Error: ${JSON.stringify(msg)}`
+                    // status.textContent = `Error: ${msg.content.info.error.message.split('\n').slice(1).join('\n')}`
+                    // status.textContent = `Error: ${JSON.stringify(msg,null,"\t")}`
+                } else {
+                    status.textContent = `Loaded!` // ${JSON.stringify(msg, null, "\t")}`
+                    const rawHoles = msg.content.info.visibleGoals
+                    const holes = []
+                    for (const h of rawHoles) {
+                        const ch = h.constraintObj
+                        for (const r of ch.range) {
+                            holes.push({ id: ch.id, from: r.start.pos - 1, to: r.end.pos - 1 })
+                        }
+                    }
+                    view.dispatch({ effects: setHighlight.of(holes) })
+                }
+            }
+
+            if (msg.kind = 'highlight') {
+                try {
+                    let hadError = false
+                    const ranges = []
+                    console.log(`checking for payloads on ${JSON.stringify(msg,null,"\t")}`)
+                    for (const pl of msg.content.info.payload) {
+                        if (pl.atoms.includes("error")) {
+                            console.log(`received payload ${JSON.stringify(pl,null,"\t")}`)
+                            ranges.push(pl.range)
+                            hadError = true
+                        }
+                    }
+
+                    if (hadError) {
+                        status.textContent = `Errors at: ${JSON.stringify(ranges, null, "\t")}`
+                    }
+                } catch(e) { 
+                    console.log(e)
+                }
+            }
         };
     </script>
 </body>

@@ -33,7 +33,7 @@ class AgdaServer {
                     let msg = undefined
                     try {
                         msg = JSON.parse(part)
-                        // console.log('[DECODED]:\n' + JSON.stringify(msg))
+                        console.log('[DECODED]:\n' + JSON.stringify(msg, null, "\t"))
                         for (const lstn of this.listeners.get(msg.kind) ?? []) {
                             lstn(msg)
                         }
@@ -104,6 +104,7 @@ function startServer() {
         ws.send(JSON.stringify({ kind: 'ready', filename }))
 
         AgdaServ.subscribe('DisplayInfo', (msg) => ws.send(JSON.stringify({ kind: 'holes', content: msg})))
+        AgdaServ.subscribe('HighlightingInfo', (msg) => ws.send(JSON.stringify({ kind: 'highlight', content: msg})))
 
         ws.on('message', (data: Buffer) => {
             const msg: ClientMessage = JSON.parse(data.toString())

@@ -3,3 +3,4 @@ package-lock.json
 als.log
 sessions/*
 !sessions/.gitignore
+agda.log
