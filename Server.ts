@@ -48,12 +48,17 @@ class AgdaServer {
 
     private runCommand(cmd: String) {
         this.agda.stdin.write(cmd + '\n')
-        
+
     }
 
     public load(adr: String) {
         //TODO: WARNING: Verify proper address here!
-        this.runCommand('IOTCM "." None Direct (Cmd_load "' + adr + '" [])')
+        this.runCommand(`IOTCM "." None Direct (Cmd_load "${adr}" [])`)
+    }
+
+    public holeInfo(adr:String, id: number) {
+        //TODO: WARNING: Verify proper address here!
+        this.runCommand(`IOTCM "${adr}" None Direct (Cmd_goal_type_context Normalised ${id} noRange "")`)
     }
 
     public subscribe(type: string, ctd: (o: Object) => void) {
@@ -62,10 +67,9 @@ class AgdaServer {
     }
 }
 
-interface SyncMessage {
-    kind: 'SaveAndTypecheck';
-    content: string;
-}
+type SyncMessage = 
+    { kind: 'SaveAndTypecheck', content: string }
+    | { kind: 'HoleInformation', holeId: number }
 
 type ClientMessage = SyncMessage; // extend here as you add more message types
 
@@ -103,16 +107,19 @@ function startServer() {
 
         ws.send(JSON.stringify({ kind: 'ready', filename }))
 
-        AgdaServ.subscribe('DisplayInfo', (msg) => ws.send(JSON.stringify({ kind: 'holes', content: msg})))
-        AgdaServ.subscribe('HighlightingInfo', (msg) => ws.send(JSON.stringify({ kind: 'highlight', content: msg})))
+        AgdaServ.subscribe('DisplayInfo', (msg) => ws.send(JSON.stringify({ kind: 'holes', content: msg })))
+        AgdaServ.subscribe('HighlightingInfo', (msg) => ws.send(JSON.stringify({ kind: 'highlight', content: msg })))
 
         ws.on('message', (data: Buffer) => {
             const msg: ClientMessage = JSON.parse(data.toString())
 
             if (msg.kind === 'SaveAndTypecheck') {
                 fs.writeFileSync(filename, msg.content)
-                ws.send(JSON.stringify({ kind: 'ack', filename: filename}))
-                AgdaServ.load(filename)                
+                ws.send(JSON.stringify({ kind: 'ack', filename: filename }))
+                AgdaServ.load(filename)
+            }
+            if (msg.kind === 'HoleInformation') {
+                AgdaServ.holeInfo(filename, msg.holeId)
             }
         });
     });

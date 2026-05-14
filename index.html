@@ -140,7 +140,8 @@
                 if (hole) {
                     event.preventDefault();
                     // console.log(`Clicked hole ${hole.id}`);
-                    GoalHeader.textContent = `Goal: ${hole.id}`
+                    GoalHeader.textContent = `Goal ${hole.id}:`
+                    ws.send(JSON.stringify({ kind: 'HoleInformation', holeId: hole.id }))
                     return true;
                 }
                 return false;
