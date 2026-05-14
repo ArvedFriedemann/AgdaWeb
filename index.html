@@ -169,9 +169,13 @@
 
         // view.dispatch({effects: setGoalHighlight.of([{ from: 25, to: 30 }])})
 
-        btn.onclick = () => {
+        function saveAndTypecheck(){
             ws.send(JSON.stringify({ kind: 'SaveAndTypecheck', content: view.state.doc.toString() }));
             status.textContent = 'Syncing...';
+        }
+
+        btn.onclick = () => {
+            saveAndTypecheck()
         };
 
 
