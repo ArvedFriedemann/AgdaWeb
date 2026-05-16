@@ -56,13 +56,13 @@ class AgdaServer {
         this.runCommand(`IOTCM "." None Direct (Cmd_load "${adr}" [])`)
     }
 
-    public holeInfo(adr:String, id: number) {
+    public holeInfo(adr: String, id: number) {
         //TODO: WARNING: Verify proper address here!
         this.runCommand(`IOTCM "${adr}" None Direct (Cmd_goal_type_context Normalised ${id} noRange "")`)
     }
 
-    public holeType(adr:String, id: number, cont: String) {
-        if(cont.length === 0){return}
+    public holeType(adr: String, id: number, cont: String) {
+        if (cont.length === 0) { return }
         //TODO: WARNING: Verify proper address here!
         this.runCommand(`IOTCM "${adr}" None Direct (Cmd_infer Normalised ${id} noRange "${cont}")`)
     }
@@ -73,7 +73,7 @@ class AgdaServer {
     }
 }
 
-type SyncMessage = 
+type SyncMessage =
     { kind: 'SaveAndTypecheck', content: string }
     | { kind: 'HoleInformation', holeId: number }
     | { kind: 'HoleType', holeId: number, holeContent: string }
@@ -99,8 +99,21 @@ function startServer() {
 
 
     const server = http.createServer((req, res) => {
-        res.writeHead(200, { 'Content-Type': 'text/html' });
-        fs.createReadStream(path.join(__dirname, 'index.html')).pipe(res);
+        const url = req.url === '/' ? '/index.html' : req.url ?? '/index.html';
+        const filePath = path.join(__dirname, 'dist', url);
+
+        const mimeTypes: Record<string, string> = {
+            '.html': 'text/html',
+            '.js': 'application/javascript',
+            '.css': 'text/css',
+        };
+        const contentType = mimeTypes[path.extname(filePath)] ?? 'text/plain';
+
+        fs.readFile(filePath, (err, data) => {
+            if (err) { res.writeHead(404); res.end('Not found'); return; }
+            res.writeHead(200, { 'Content-Type': contentType });
+            res.end(data);
+        });
     });
 
     const wss = new WebSocketServer({ server });

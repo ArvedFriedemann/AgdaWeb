@@ -4,3 +4,4 @@ als.log
 sessions/*
 !sessions/.gitignore
 agda.log
+dist/*
