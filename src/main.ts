@@ -18,7 +18,9 @@ const btn = document.getElementById('sync');
 const status = document.getElementById('status');
 
 const GoalHeader = document.getElementById('GoalHeader');
+const GoalAsIs = document.getElementById('GoalAsIs');
 const GoalHave = document.getElementById('GoalHave');
+const GoalHaveAsIs = document.getElementById('GoalHaveAsIs');
 const GoalContext = document.getElementById('goal-context');
 const giveButton = document.getElementById('give');
 
@@ -110,6 +112,7 @@ const holeClickHandler = EditorView.domEventHandlers({
             // console.log(`Clicked hole ${hole.id}`);
             // GoalHeader.textContent = `Goal ${hole.id}:`
             ws.send(JSON.stringify({ kind: 'HoleInformation', holeId: hole.id }))
+            ws.send(JSON.stringify({ kind: 'HoleRawInformation', holeId: hole.id }))
 
             const holeContent = view.state.doc
                 .sliceString(hole.from, hole.to)
@@ -119,6 +122,8 @@ const holeClickHandler = EditorView.domEventHandlers({
                 GoalHave.textContent = ""
             } else {
                 ws.send(JSON.stringify({ kind: 'HoleType', holeId: hole.id, holeContent: holeContent }))
+                // Currently, inferred type is always normalised due to indistinguishiability of messages
+                // ws.send(JSON.stringify({ kind: 'HoleRawType', holeId: hole.id, holeContent: holeContent }))
             }
             return false;
         }
@@ -128,7 +133,7 @@ const holeClickHandler = EditorView.domEventHandlers({
 
 
 let startState = EditorState.create({
-    doc: "data Test : Set where\n \ntest : Test -> Test\ntest t = {!!}\n\ntest2 : Test\ntest2 = {!!}",
+    doc: "data Bool : Set where\n    false : Bool\n    true  : Bool\n\nnot : Bool -> Bool\nnot false = true\nnot true  = false\n\ndata _===_ {A : Set} (a : A) : A -> Set where\n    refl : a === a\n\nnot-not-id : (b : Bool) -> not (not b) === b\nnot-not-id false = {!!}\nnot-not-id true  = {!!}",
     extensions: [
         basicSetup,
         holeField,
@@ -238,17 +243,22 @@ ws.onmessage = (e) => {
             status.textContent = `Error: ${content}`
         } else if ('goalInfo' in msg.content.info) {
             if ('expr' in msg.content.info.goalInfo) {
+                // inferred normalisation by message indistinguishable to AsIs, so goal is always normalised
                 GoalHave.textContent = `Have: ${msg.content.info.goalInfo.expr}`
             } else {
-                GoalHeader.textContent = `Goal:  ${msg.content.info.goalInfo.type}`
-                let context = ''
-                for (const { binding, reifiedName, inScope } of msg.content.info.goalInfo.entries) {
-                    if (!inScope) {
-                        context += '(not in Scope) '
+                if (msg.content.info.goalInfo.rewrite === 'Normalised') {
+                    GoalHeader.textContent = `Goal:  ${msg.content.info.goalInfo.type}`
+                    let context = ''
+                    for (const { binding, reifiedName, inScope } of msg.content.info.goalInfo.entries) {
+                        if (!inScope) {
+                            context += '(not in Scope) '
+                        }
+                        context += reifiedName + ' : ' + binding + '\n'
                     }
-                    context += reifiedName + ' : ' + binding + '\n'
+                    GoalContext.textContent = context
+                } else if (msg.content.info.goalInfo.rewrite === 'AsIs') {
+                    GoalAsIs.textContent = `Goal:  ${msg.content.info.goalInfo.type}`
                 }
-                GoalContext.textContent = context
             }
         } else {
             status.textContent = `Loaded!` // ${JSON.stringify(msg, null, "\t")}`
