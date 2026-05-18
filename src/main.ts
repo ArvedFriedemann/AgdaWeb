@@ -18,11 +18,21 @@ const btn = document.getElementById('sync');
 const status = document.getElementById('status');
 
 const GoalHeader = document.getElementById('GoalHeader');
-const GoalAsIs = document.getElementById('GoalAsIs');
 const GoalHave = document.getElementById('GoalHave');
-const GoalHaveAsIs = document.getElementById('GoalHaveAsIs');
 const GoalContext = document.getElementById('goal-context');
 const giveButton = document.getElementById('give');
+
+let showGoalAsIs: bool = true
+let goalNormalised: string = ""
+let goalAsIs: string = ""
+
+function updateGoalText(){
+    if(showGoalAsIs) {
+        GoalHeader.textContent = goalAsIs
+    } else {
+        GoalHeader.textContent = goalNormalised   
+    }
+}
 
 
 export const setGoalHighlight = StateEffect.define()
@@ -108,6 +118,11 @@ const holeClickHandler = EditorView.domEventHandlers({
         const hole = findHoleAtPos(holeDecorations, pos);
 
         if (hole) {
+            showGoalAsIs = true
+            goalNormalised = ''
+            goalAsIs = ''
+            updateGoalText()
+
             // event.preventDefault();
             // console.log(`Clicked hole ${hole.id}`);
             // GoalHeader.textContent = `Goal ${hole.id}:`
@@ -172,6 +187,7 @@ give.onclick = () => {
     const pos = view.state.selection.main.head;
     const hole = findHoleAtPos(holeDecorations, pos);
     if (!hole) return;
+    
 
     const holeContent = view.state.doc
         .sliceString(hole.from, hole.to)
@@ -186,6 +202,11 @@ give.onclick = () => {
 
     saveAndTypecheck();
 };
+
+GoalHeader.onclick = () => {
+    showGoalAsIs = !showGoalAsIs
+    updateGoalText()
+}
 
 
 function extractRange(str) {
@@ -247,7 +268,9 @@ ws.onmessage = (e) => {
                 GoalHave.textContent = `Have: ${msg.content.info.goalInfo.expr}`
             } else {
                 if (msg.content.info.goalInfo.rewrite === 'Normalised') {
-                    GoalHeader.textContent = `Goal:  ${msg.content.info.goalInfo.type}`
+                    goalNormalised = `Goal:  ${msg.content.info.goalInfo.type}`
+                    updateGoalText()
+
                     let context = ''
                     for (const { binding, reifiedName, inScope } of msg.content.info.goalInfo.entries) {
                         if (!inScope) {
@@ -257,7 +280,8 @@ ws.onmessage = (e) => {
                     }
                     GoalContext.textContent = context
                 } else if (msg.content.info.goalInfo.rewrite === 'AsIs') {
-                    GoalAsIs.textContent = `Goal:  ${msg.content.info.goalInfo.type}`
+                    goalAsIs = `Goal:  ${msg.content.info.goalInfo.type}`
+                    updateGoalText()
                 }
             }
         } else {
