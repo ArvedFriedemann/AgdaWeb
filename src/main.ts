@@ -21,16 +21,17 @@ const GoalHeader = document.getElementById('GoalHeader');
 const GoalHave = document.getElementById('GoalHave');
 const GoalContext = document.getElementById('goal-context');
 const giveButton = document.getElementById('give');
+const caseSplitButton = document.getElementById('case-split');
 
 let showGoalAsIs: bool = true
 let goalNormalised: string = ""
 let goalAsIs: string = ""
 
-function updateGoalText(){
-    if(showGoalAsIs) {
+function updateGoalText() {
+    if (showGoalAsIs) {
         GoalHeader.textContent = goalAsIs
     } else {
-        GoalHeader.textContent = goalNormalised   
+        GoalHeader.textContent = goalNormalised
     }
 }
 
@@ -182,12 +183,12 @@ btn.onclick = () => {
     saveAndTypecheck()
 };
 
-give.onclick = () => {
+giveButton.onclick = () => {
     const holeDecorations = view.state.field(holeField);
     const pos = view.state.selection.main.head;
     const hole = findHoleAtPos(holeDecorations, pos);
     if (!hole) return;
-    
+
 
     const holeContent = view.state.doc
         .sliceString(hole.from, hole.to)
@@ -202,6 +203,23 @@ give.onclick = () => {
 
     saveAndTypecheck();
 };
+
+caseSplitButton.onclick = () => {
+    const holeDecorations = view.state.field(holeField);
+    const pos = view.state.selection.main.head;
+    const hole = findHoleAtPos(holeDecorations, pos);
+    if (!hole) return;
+
+
+    const holeContent = view.state.doc
+        .sliceString(hole.from, hole.to)
+        .replace(/^\{!/, '').replace(/!\}$/, '')
+        .trim();
+
+    if (!holeContent) return;
+
+    ws.send(JSON.stringify({ kind: 'CaseSplit', holeId: hole.id, holeContent: holeContent }));
+}
 
 GoalHeader.onclick = () => {
     showGoalAsIs = !showGoalAsIs
@@ -319,4 +337,64 @@ ws.onmessage = (e) => {
             // console.log(e)
         }
     }
+
+    if (msg.kind === 'MakeCase') {
+        const ip = msg.content.interactionPoint;
+        // Use the first and last range entry in case there are multiple
+        const firstRange = ip.range[0];
+        const lastRange = ip.range[ip.range.length - 1];
+
+        // Get the full lines that the hole spans
+        const startLine = view.state.doc.line(firstRange.start.line);
+        const endLine = view.state.doc.line(lastRange.end.line);
+
+        // Detect leading whitespace from the first line
+        const indent = startLine.text.match(/^(\s*)/)[1];
+
+        // Reindent each clause from Agda with the original indent
+        const replacement = msg.content.clauses
+            .map(clause => indent + clause.replace(/\?/g, '{! !}'))
+            .join('\n');
+
+        view.dispatch({
+            changes: {
+                from: startLine.from,
+                to: endLine.to,
+                insert: replacement
+            }
+        });
+
+        saveAndTypecheck();
+    }
 };
+
+/*
+
+{
+    "clauses": [
+        "not false = ?",
+        "not true = ?"
+    ],
+    "interactionPoint": {
+        "id": 0,
+        "range": [
+            {
+                "end": {
+                    "col": 13,
+                    "line": 6,
+                    "pos": 89
+                },
+                "start": {
+                    "col": 9,
+                    "line": 6,
+                    "pos": 85
+                }
+            }
+        ]
+    },
+    "kind": "MakeCase",
+    "variant": "Function"
+}
+
+
+*/

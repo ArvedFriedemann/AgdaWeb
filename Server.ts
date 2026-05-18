@@ -78,6 +78,12 @@ class AgdaServer {
         this.runCommand(`IOTCM "${adr}" None Direct (Cmd_infer Normalised ${id} noRange "${cont}")`)
     }
 
+    public caseSplit(adr: String, id: number, cont: String) {
+        if (cont.length === 0) { return }
+        //TODO: WARNING: Verify proper address here!
+        this.runCommand(`IOTCM "${adr}" None Direct (Cmd_make_case ${id} noRange "${cont}")`)
+    }
+
     public subscribe(type: string, ctd: (o: Object) => void) {
         if (!this.listeners.has(type)) { this.listeners.set(type, []) }
         this.listeners.get(type)?.push(ctd)
@@ -90,6 +96,7 @@ type SyncMessage =
     | { kind: 'HoleRawInformation', holeId: number }
     | { kind: 'HoleType', holeId: number, holeContent: string }
     | { kind: 'HoleRawType', holeId: number, holeContent: string }
+    | { kind: 'CaseSplit', holeId: number, holeContent: string }
 
 type ClientMessage = SyncMessage; // extend here as you add more message types
 
@@ -146,6 +153,7 @@ function startServer() {
 
         AgdaServ.subscribe('DisplayInfo', (msg) => ws.send(JSON.stringify({ kind: 'holes', content: msg })))
         AgdaServ.subscribe('HighlightingInfo', (msg) => ws.send(JSON.stringify({ kind: 'highlight', content: msg })))
+        AgdaServ.subscribe('MakeCase', (msg) => ws.send(JSON.stringify({ kind: 'MakeCase', content: msg })))
 
         ws.on('message', (data: Buffer) => {
             const msg: ClientMessage = JSON.parse(data.toString())
@@ -166,6 +174,9 @@ function startServer() {
             }
             if (msg.kind === 'HoleRawType') {
                 AgdaServ.holeRawInfer(filename, msg.holeId, msg.holeContent)
+            }
+            if (msg.kind === 'CaseSplit') {
+                AgdaServ.caseSplit(filename, msg.holeId, msg.holeContent)
             }
         });
     });
