@@ -23,6 +23,7 @@ const GoalContext = document.getElementById('goal-context');
 const giveButton = document.getElementById('give');
 const caseSplitButton = document.getElementById('case-split');
 
+let lastGoal = -1
 let showGoalAsIs: bool = true
 let goalNormalised: string = ""
 let goalAsIs: string = ""
@@ -119,7 +120,10 @@ const holeClickHandler = EditorView.domEventHandlers({
         const hole = findHoleAtPos(holeDecorations, pos);
 
         if (hole) {
-            showGoalAsIs = true
+            if (lastGoal !== hole.id) {
+                showGoalAsIs = true
+                lastGoal = hole.id
+            }
             goalNormalised = ''
             goalAsIs = ''
             updateGoalText()
@@ -175,6 +179,8 @@ let view = new EditorView({
 // view.dispatch({effects: setGoalHighlight.of([{ from: 25, to: 30 }])})
 
 function saveAndTypecheck() {
+    lastGoal = -1
+    showGoalAsIs = true
     ws.send(JSON.stringify({ kind: 'SaveAndTypecheck', content: view.state.doc.toString() }));
     status.textContent = 'Syncing...';
 }
