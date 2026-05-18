@@ -61,6 +61,12 @@ class AgdaServer {
         this.runCommand(`IOTCM "${adr}" None Direct (Cmd_goal_type_context Normalised ${id} noRange "")`)
     }
 
+    public holeRawGoal(adr: String, id: number, cont: String) {
+        if (cont.length === 0) { return }
+        //TODO: WARNING: Verify proper address here!
+        this.runCommand(`IOTCM "${adr}" None Direct (Cmd_goal_type AsIs ${id} noRange "")`)
+    }
+
     public holeType(adr: String, id: number, cont: String) {
         if (cont.length === 0) { return }
         //TODO: WARNING: Verify proper address here!
@@ -99,21 +105,25 @@ function startServer() {
 
 
     const server = http.createServer((req, res) => {
-        const url = req.url === '/' ? '/index.html' : req.url ?? '/index.html';
-        const filePath = path.join(__dirname, 'dist', url);
+        if(req.url === undefined){return}
+        const reqUrl = path.resolve(req.url)
+        const filePath = path.join(__dirname, 'dist', reqUrl);
+        if (reqUrl === '/' || reqUrl === '/index.html') {
+            res.writeHead(200, { 'Content-Type': 'text/html' });
+            fs.createReadStream(path.join(__dirname, 'dist', 'index.html')).pipe(res);
+            return;
+        }
 
-        const mimeTypes: Record<string, string> = {
-            '.html': 'text/html',
-            '.js': 'application/javascript',
-            '.css': 'text/css',
-        };
-        const contentType = mimeTypes[path.extname(filePath)] ?? 'text/plain';
+        // Vite puts the JS bundle in dist/assets/ with a hashed name
+        // so we serve anything under /assets/ as JavaScript
+        if (reqUrl.startsWith('/assets/')) {
+            res.writeHead(200, { 'Content-Type': 'application/javascript' });
+            fs.createReadStream(filePath).pipe(res);
+            return;
+        }
 
-        fs.readFile(filePath, (err, data) => {
-            if (err) { res.writeHead(404); res.end('Not found'); return; }
-            res.writeHead(200, { 'Content-Type': contentType });
-            res.end(data);
-        });
+        res.writeHead(404);
+        res.end('Not found');
     });
 
     const wss = new WebSocketServer({ server });
