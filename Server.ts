@@ -8,20 +8,24 @@ import path from 'path';
 import { WebSocketServer, WebSocket } from 'ws';
 
 class AgdaServer {
-    private readonly agda: ChildProcessWithoutNullStreams
+    private agda: ChildProcessWithoutNullStreams | null = null
     private readonly listeners: Map<string, ((o: Object) => void)[]> = new Map()
-    public constructor() {
-        //TODO: Despawn manually!
-        this.agda = spawn('agda', ['--interaction-json','--no-unicode'], {
+    private requestTimeout: ReturnType<typeof setTimeout> | null = null
+    public constructor(private readonly onTimeout: () => void) {
+        this.spawn()
+    }
+
+    private spawn() {
+        this.agda = spawn('agda', ['--interaction-json', '--no-unicode'], {
             cwd: './',
             stdio: ['pipe', 'pipe', 'pipe']
-        });
+        })
 
         const logFile = createWriteStream('agda.log'); //TODO: different file for different servers
-        this.agda.stderr.on('data', (chunk: Buffer) => logFile.write(chunk));
+        this.agda?.stderr.on('data', (chunk: Buffer) => logFile.write(chunk));
 
         let buf = ''
-        this.agda.stdout.on('data', (chunk: Buffer) => {
+        this.agda?.stdout.on('data', (chunk: Buffer) => {
             buf += chunk.toString()
             const parts = buf.split('JSON>');
 
@@ -34,6 +38,11 @@ class AgdaServer {
                     try {
                         msg = JSON.parse(part)
                         console.log('[DECODED]:\n' + JSON.stringify(msg, null, "\t"))
+
+                        if (['DisplayInfo', 'MakeCase'].includes(msg.kind)) {
+                            this.clearRequestTimeout()
+                        }
+
                         for (const lstn of this.listeners.get(msg.kind) ?? []) {
                             lstn(msg)
                         }
@@ -46,9 +55,31 @@ class AgdaServer {
         });
     }
 
-    private runCommand(cmd: String) {
-        this.agda.stdin.write(cmd + '\n')
+    private killAgda() {
+        this.agda?.kill()
+        this.agda = null
+    }
 
+    private startRequestTimeout(ms = 5_000) {
+        this.clearRequestTimeout()
+        this.requestTimeout = setTimeout(() => {
+            console.warn('[AgdaServer] Request timed out')
+            this.killAgda()
+            this.onTimeout()
+        }, ms)
+    }
+
+    private clearRequestTimeout() {
+        if (this.requestTimeout !== null) {
+            clearTimeout(this.requestTimeout)
+            this.requestTimeout = null
+        }
+    }
+
+    private runCommand(cmd: String) {
+        if (this.agda === null){this.spawn()}
+        this.startRequestTimeout()
+        this.agda.stdin.write(cmd + '\n')
     }
 
     public load(adr: String) {
@@ -119,7 +150,7 @@ function startServer() {
 
 
     const server = http.createServer((req, res) => {
-        if(req.url === undefined){return}
+        if (req.url === undefined) { return }
         const reqUrl = path.resolve(req.url)
         const filePath = path.join(__dirname, 'dist', reqUrl);
         if (reqUrl === '/' || reqUrl === '/index.html') {
@@ -143,7 +174,9 @@ function startServer() {
     const wss = new WebSocketServer({ server });
 
     wss.on('connection', (ws: WebSocket) => {
-        const AgdaServ = new AgdaServer()
+        const AgdaServ = new AgdaServer(() => {
+            ws.send(JSON.stringify({ kind: 'timeout' }))
+        })
 
         const filename = `./sessions/session-${Date.now()}.agda`
         fs.writeFileSync(filename, '')
@@ -168,7 +201,7 @@ function startServer() {
             }
             if (msg.kind === 'HoleRawInformation') {
                 AgdaServ.holeRawType(filename, msg.holeId)
-            } 
+            }
             if (msg.kind === 'HoleType') {
                 AgdaServ.holeInfer(filename, msg.holeId, msg.holeContent)
             }

@@ -125,8 +125,8 @@ const holeClickHandler = EditorView.domEventHandlers({
                 showGoalAsIs = true
                 lastGoal = hole.id
             }
-            goalNormalised = ''
-            goalAsIs = ''
+            goalNormalised = 'Waiting for goal...'
+            goalAsIs = 'Waiting for goal...'
             updateGoalText()
 
             // event.preventDefault();
@@ -389,6 +389,10 @@ ws.onmessage = (e) => {
         });
 
         saveAndTypecheck();
+    }
+
+    if (msg.kind === 'timeout') {
+        status.textContent = `Server timeout.\nMaybe a function is not terminating?`
     }
 };
 
