@@ -222,7 +222,10 @@ caseSplitButton.onclick = () => {
         .replace(/^\{!/, '').replace(/!\}$/, '')
         .trim();
 
-    if (!holeContent) return;
+    if (!holeContent){
+        status.textContent = 'Please write the name(s) of the variable(s) to case split into the hole!'
+        return;
+    }
 
     ws.send(JSON.stringify({ kind: 'CaseSplit', holeId: hole.id, holeContent: holeContent }));
 }
