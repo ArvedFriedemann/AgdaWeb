@@ -47,9 +47,26 @@ function makeHoleMark(id) {
         id  // stored on the decoration spec
     });
 }
+
 const errorMark = Decoration.mark({
     class: "agda-error"
 })
+
+const atomClass: Record<string, string> = {
+    keyword: "agda-kw",
+    symbol: "agda-sym",
+    datatype: "agda-type",
+    function: "agda-fn",
+    inductiveconstructor: "agda-ctor",
+    bound: "agda-bound",
+    primitive: "agda-primitive",
+    hole: "agda-hole",  // already styled
+}
+
+export const setSyntaxHighlight = StateEffect.define<{ from: number, to: number, cls: string }[]>()
+
+// accumulate highlights between typechecks
+let pendingHighlights: { from: number, to: number, cls: string }[] = []
 
 const holeField = StateField.define({
 
@@ -101,6 +118,28 @@ const holeField = StateField.define({
 
     provide: f =>
         EditorView.decorations.from(f)
+})
+
+const syntaxField = StateField.define({
+    create() { return Decoration.none },
+
+    update(decorations, tr) {
+        decorations = decorations.map(tr.changes)
+        for (const effect of tr.effects) {
+            if (effect.is(setSyntaxHighlight)) {
+                const builder = new RangeSetBuilder()
+                // must add in sorted order
+                const sorted = [...effect.value].sort((a, b) => a.from - b.from)
+                for (const { from, to, cls } of sorted) {
+                    builder.add(from, to, Decoration.mark({ class: cls }))
+                }
+                return builder.finish()
+            }
+        }
+        return decorations
+    },
+
+    provide: f => EditorView.decorations.from(f)
 })
 
 function findHoleAtPos(holeDecorations, pos) {
@@ -159,6 +198,7 @@ let startState = EditorState.create({
         basicSetup,
         holeField,
         holeClickHandler,
+        syntaxField,
         keymap.of([{
             key: "Tab",
             run: (view) => {
@@ -223,7 +263,7 @@ caseSplitButton.onclick = () => {
         .replace(/^\{!/, '').replace(/!\}$/, '')
         .trim();
 
-    if (!holeContent){
+    if (!holeContent) {
         status.textContent = 'Please write the name(s) of the variable(s) to case split into the hole!'
         return;
     }
@@ -277,11 +317,16 @@ ws.onmessage = (e) => {
     }
 
     if (msg.kind === 'holes') {
+
         if (msg.content.info.kind === 'Error') {
+            pendingHighlights = []
             // status.textContent = `Error: ${JSON.stringify(msg)}`
             status.textContent = `Error: ${msg.content.info.error.message.split('\n').slice(1).join('\n')}`
             // status.textContent = `Error: ${JSON.stringify(msg,null,"\t")}`
         } else if ('errors' in msg.content.info && msg.content.info.errors.length > 0) {
+            view.dispatch({ effects: setSyntaxHighlight.of(pendingHighlights) })
+            pendingHighlights = []
+
             let content = ''
             const ranges = []
             for (const e of msg.content.info.errors) {
@@ -327,6 +372,8 @@ ws.onmessage = (e) => {
                 }
             }
         } else {
+            view.dispatch({ effects: setSyntaxHighlight.of(pendingHighlights) })
+            pendingHighlights = []
             status.textContent = `Loaded!` // ${JSON.stringify(msg, null, "\t")}`
             const rawHoles = msg.content.info.visibleGoals
             const holes = []
@@ -337,6 +384,15 @@ ws.onmessage = (e) => {
                 }
             }
             view.dispatch({ effects: setGoalHighlight.of(holes) })
+        }
+    }
+
+    if (msg.kind === 'highlight') {
+        for (const pl of msg.content.info.payload) {
+            const cls = pl.atoms.map(a => atomClass[a]).find(Boolean)
+            if (cls && cls !== 'agda-hole') {  // holes handled separately
+                pendingHighlights.push({ from: pl.range[0] - 1, to: pl.range[1] - 1, cls })
+            }
         }
     }
 

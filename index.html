@@ -124,10 +124,48 @@
         flex-direction: column;
         align-items: flex-start;
         gap: 4px;
-        
+
         overflow-wrap: anywhere;
         word-break: break-word;
     }
+
+    .agda-kw {
+        color: #9b2eae;
+        font-weight: bold;
+    }
+
+    /* purple — keywords, bold helps */
+    .agda-type {
+        color: #1570b8;
+    }
+
+    /* strong blue — datatypes */
+    .agda-ctor {
+        color: #177a6b;
+    }
+
+    /* dark teal — constructors, clearly distinct from type */
+    .agda-fn {
+        color: #b05a00;
+    }
+
+    /* burnt orange — functions, warm contrast to cool types */
+    .agda-bound {
+        color: #6a3a9b;
+    }
+
+    /* violet — bound vars, distinct from keyword purple */
+    .agda-sym {
+        color: #000958;
+    }
+
+    /* neutral grey — recedes, punctuation should be quiet */
+    .agda-primitive {
+        color: #9b2eae;
+        font-weight: bold;
+    }
+
+    /* same as keyword */
 
     #editor {
         max-height: 60vh;

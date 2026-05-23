@@ -77,14 +77,14 @@ class AgdaServer {
     }
 
     private runCommand(cmd: String) {
-        if (this.agda === null){this.spawn()}
+        if (this.agda === null) { this.spawn() }
         this.startRequestTimeout()
         this.agda.stdin.write(cmd + '\n')
     }
 
     public load(adr: String) {
         //TODO: WARNING: Verify proper address here!
-        this.runCommand(`IOTCM "." None Direct (Cmd_load "${adr}" [])`)
+        this.runCommand(`IOTCM "." Interactive Direct (Cmd_load "${adr}" [])`)
     }
 
     public holeInfo(adr: String, id: number) {
@@ -118,6 +118,10 @@ class AgdaServer {
     public subscribe(type: string, ctd: (o: Object) => void) {
         if (!this.listeners.has(type)) { this.listeners.set(type, []) }
         this.listeners.get(type)?.push(ctd)
+    }
+
+    public requestHighlighting(adr: String) {
+        // this.runCommand(`IOTCM "${adr}" None Direct (Cmd_load_highlighting_info "${adr}")`)
     }
 }
 
@@ -195,6 +199,7 @@ function startServer() {
                 fs.writeFileSync(filename, msg.content)
                 ws.send(JSON.stringify({ kind: 'ack', filename: filename }))
                 AgdaServ.load(filename)
+                AgdaServ.requestHighlighting(filename)
             }
             if (msg.kind === 'HoleInformation') {
                 AgdaServ.holeInfo(filename, msg.holeId)
