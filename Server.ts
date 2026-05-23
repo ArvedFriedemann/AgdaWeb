@@ -120,8 +120,8 @@ class AgdaServer {
         this.listeners.get(type)?.push(ctd)
     }
 
-    public requestHighlighting(adr: String) {
-        // this.runCommand(`IOTCM "${adr}" None Direct (Cmd_load_highlighting_info "${adr}")`)
+    public refine(adr: String, id: number, cont: String) {
+        this.runCommand(`IOTCM "${adr}" None Direct (Cmd_refine_or_intro True ${id} noRange "${cont}")`)
     }
 }
 
@@ -132,6 +132,7 @@ type SyncMessage =
     | { kind: 'HoleType', holeId: number, holeContent: string }
     | { kind: 'HoleRawType', holeId: number, holeContent: string }
     | { kind: 'CaseSplit', holeId: number, holeContent: string }
+    | { kind: 'Refine', holeId: number }
 
 type ClientMessage = SyncMessage; // extend here as you add more message types
 
@@ -191,6 +192,7 @@ function startServer() {
         AgdaServ.subscribe('DisplayInfo', (msg) => ws.send(JSON.stringify({ kind: 'holes', content: msg })))
         AgdaServ.subscribe('HighlightingInfo', (msg) => ws.send(JSON.stringify({ kind: 'highlight', content: msg })))
         AgdaServ.subscribe('MakeCase', (msg) => ws.send(JSON.stringify({ kind: 'MakeCase', content: msg })))
+        AgdaServ.subscribe('GiveAction', (msg) => ws.send(JSON.stringify({ kind: 'GiveAction', content: msg })))
 
         ws.on('message', (data: Buffer) => {
             const msg: ClientMessage = JSON.parse(data.toString())
@@ -199,7 +201,6 @@ function startServer() {
                 fs.writeFileSync(filename, msg.content)
                 ws.send(JSON.stringify({ kind: 'ack', filename: filename }))
                 AgdaServ.load(filename)
-                AgdaServ.requestHighlighting(filename)
             }
             if (msg.kind === 'HoleInformation') {
                 AgdaServ.holeInfo(filename, msg.holeId)
@@ -215,6 +216,9 @@ function startServer() {
             }
             if (msg.kind === 'CaseSplit') {
                 AgdaServ.caseSplit(filename, msg.holeId, msg.holeContent)
+            }
+            if (msg.kind === 'Refine') {
+                AgdaServ.refine(filename, msg.holeId, '')
             }
         });
     });

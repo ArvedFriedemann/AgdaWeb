@@ -23,6 +23,7 @@ const GoalContext = document.getElementById('goal-context');
 const giveButton = document.getElementById('give');
 const caseSplitButton = document.getElementById('case-split');
 const makeHoleButton = document.getElementById('make-hole');
+const refineButton = document.getElementById('refine');
 
 let lastGoal = -1
 let showGoalAsIs: bool = true
@@ -279,6 +280,14 @@ makeHoleButton.onclick = () => {
     saveAndTypecheck();
 };
 
+refineButton.onclick = () => {
+    const holeDecorations = view.state.field(holeField);
+    const pos = view.state.selection.main.head;
+    const hole = findHoleAtPos(holeDecorations, pos);
+    if (!hole) return;
+    ws.send(JSON.stringify({ kind: 'Refine', holeId: hole.id }))
+}
+
 GoalHeader.onclick = () => {
     showGoalAsIs = !showGoalAsIs
     updateGoalText()
@@ -371,6 +380,21 @@ ws.onmessage = (e) => {
                     updateGoalText()
                 }
             }
+        } else if (msg.content.info.kind === 'IntroConstructorUnknown') {
+            GoalHeader.textContent = `Possible constructors:\n`
+            for (const c of msg.content.info.constructors) {
+                GoalHeader.textContent += c + `\n`
+            }
+            GoalHave.textContent = ''
+            GoalContext.textContent = ''
+        } else if (msg.content.info.kind === 'IntroNotFound') {
+            GoalHeader.textContent = `No hints found`
+            GoalHave.textContent = ''
+            GoalContext.textContent = ''
+        } else if (msg.content.info.kind === 'Intro') {
+            GoalHeader.textContent = `Intro: ${msg.content.info.message}`
+            GoalHave.textContent = ''
+            GoalContext.textContent = ''
         } else {
             view.dispatch({ effects: setSyntaxHighlight.of(pendingHighlights) })
             pendingHighlights = []
@@ -385,6 +409,15 @@ ws.onmessage = (e) => {
             }
             view.dispatch({ effects: setGoalHighlight.of(holes) })
         }
+    }
+
+    if (msg.kind === 'GiveAction') {
+        GoalHeader.textContent = `Possible constructor:\n`
+        GoalHeader.textContent += msg.content.giveResult.str
+        GoalHave.textContent = ''
+        GoalContext.textContent = ''
+        saveAndTypecheck()
+
     }
 
     if (msg.kind === 'highlight') {
