@@ -12,7 +12,7 @@ class AgdaServer {
     private readonly listeners: Map<string, ((o: Object) => void)[]> = new Map()
     public constructor() {
         //TODO: Despawn manually!
-        this.agda = spawn('agda', ['--interaction-json'], {
+        this.agda = spawn('agda', ['--interaction-json','--no-unicode'], {
             cwd: './',
             stdio: ['pipe', 'pipe', 'pipe']
         });
