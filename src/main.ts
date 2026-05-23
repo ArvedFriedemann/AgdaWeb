@@ -22,6 +22,7 @@ const GoalHave = document.getElementById('GoalHave');
 const GoalContext = document.getElementById('goal-context');
 const giveButton = document.getElementById('give');
 const caseSplitButton = document.getElementById('case-split');
+const makeHoleButton = document.getElementById('make-hole');
 
 let lastGoal = -1
 let showGoalAsIs: bool = true
@@ -229,6 +230,14 @@ caseSplitButton.onclick = () => {
 
     ws.send(JSON.stringify({ kind: 'CaseSplit', holeId: hole.id, holeContent: holeContent }));
 }
+
+makeHoleButton.onclick = () => {
+    const { from, to } = view.state.selection.main;
+    const selected = view.state.doc.sliceString(from, to).trim();
+    const insert = `{! ${selected} !}`;
+    view.dispatch({ changes: { from, to, insert } });
+    saveAndTypecheck();
+};
 
 GoalHeader.onclick = () => {
     showGoalAsIs = !showGoalAsIs
