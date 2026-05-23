@@ -278,11 +278,16 @@ ws.onmessage = (e) => {
                 const lastLine = lines[lines.length - 1];
                 const body = lines.slice(1, -1).join('\n');
                 const position = extractRange(lastLine)
-                content += body + "\n"
-                ranges.push({
-                    from: view.state.doc.line(position.start.line).from + position.start.col - 1,
-                    to: view.state.doc.line(position.end.line).from + position.end.col - 1
-                })
+                if (!firstLine.includes('[UnsolvedConstraints]')) {
+                    content += body + '\n'
+
+                    ranges.push({
+                        from: view.state.doc.line(position.start.line).from + position.start.col - 1,
+                        to: view.state.doc.line(position.end.line).from + position.end.col - 1
+                    })
+                } else {
+                    content += body + '\n' + lastLine + '\n'
+                }
             }
             view.dispatch({ effects: setErrorHighlight.of(ranges) })
             status.textContent = `Error: ${content}`
@@ -296,11 +301,12 @@ ws.onmessage = (e) => {
                     updateGoalText()
 
                     let context = ''
-                    for (const { binding, reifiedName, inScope } of msg.content.info.goalInfo.entries) {
+                    for (const { binding, reifiedName, inScope } of msg.content.info.goalInfo.entries.reverse()) {
+                        context += reifiedName + ' : ' + binding
                         if (!inScope) {
-                            context += '(not in Scope) '
+                            context += ' (not in Scope)'
                         }
-                        context += reifiedName + ' : ' + binding + '\n'
+                        context += '\n'
                     }
                     GoalContext.textContent = context
                 } else if (msg.content.info.goalInfo.rewrite === 'AsIs') {
