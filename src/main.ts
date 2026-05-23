@@ -153,7 +153,7 @@ const holeClickHandler = EditorView.domEventHandlers({
 
 
 let startState = EditorState.create({
-    doc: "data Bool : Set where\n    false : Bool\n    true  : Bool\n\nnot : Bool -> Bool\nnot false = true\nnot true  = false\n\ndata _===_ {A : Set} (a : A) : A -> Set where\n    refl : a === a\n\nnot-not-id : (b : Bool) -> not (not b) === b\nnot-not-id false = {!!}\nnot-not-id true  = {!!}",
+    doc: "Type = Set\n\ndata Bool : Type where\n    false : Bool\n    true  : Bool\n\nnot : Bool -> Bool\nnot false = true\nnot true  = false\n\ndata _===_ {A : Type} (a : A) : A -> Type where\n    refl : a === a\n\nnot-not-id : (b : Bool) -> not (not b) === b\nnot-not-id false = {!!}\nnot-not-id true  = {!!}",
     extensions: [
         basicSetup,
         holeField,
