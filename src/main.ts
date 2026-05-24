@@ -90,17 +90,6 @@ const holeField = StateField.define({
         decorations = decorations.map(tr.changes)
 
         for (const effect of tr.effects) {
-            if (effect.is(setErrorHighlight)) {
-                const builder = new RangeSetBuilder()
-                for (const { from, to } of effect.value) {
-                    builder.add(
-                        from,
-                        to,
-                        errorMark
-                    )
-                }
-                return builder.finish()
-            }
             if (effect.is(setGoalHighlight)) {
                 const builder = new RangeSetBuilder()
                 for (const { id, from, to } of effect.value) {
@@ -119,6 +108,28 @@ const holeField = StateField.define({
 
     provide: f =>
         EditorView.decorations.from(f)
+})
+
+const errorField = StateField.define({
+    create() { return Decoration.none },
+    update(decorations, tr) {
+        decorations = decorations.map(tr.changes)
+        for (const effect of tr.effects) {
+            if (effect.is(setErrorHighlight)) {
+                const builder = new RangeSetBuilder()
+                for (const { from, to } of effect.value) {
+                    builder.add(
+                        from,
+                        to,
+                        errorMark
+                    )
+                }
+                return builder.finish()
+            }
+        }
+        return decorations
+    },
+    provide: f => EditorView.decorations.from(f)
 })
 
 const syntaxField = StateField.define({
@@ -198,6 +209,7 @@ let startState = EditorState.create({
     extensions: [
         basicSetup,
         holeField,
+        errorField,
         holeClickHandler,
         syntaxField,
         keymap.of([{
