@@ -241,7 +241,8 @@ giveButton.onclick = () => {
     const holeContent = view.state.doc
         .sliceString(hole.from, hole.to)
         .replace(/^\{!/, '').replace(/!\}$/, '')
-        .trim();
+        .trim()
+        .replace(/(?<![^\s])\?(?![^\s])/g, '{!  !}'); //replace standalone ? with {!!}
 
     if (!holeContent) return;
 
