@@ -395,10 +395,12 @@ ws.onmessage = (e) => {
             GoalHeader.textContent = `Intro: ${msg.content.info.message}`
             GoalHave.textContent = ''
             GoalContext.textContent = ''
-        } else {
+        } 
+
+        if ('visibleGoals' in msg.content.info) {
             view.dispatch({ effects: setSyntaxHighlight.of(pendingHighlights) })
             pendingHighlights = []
-            status.textContent = `Loaded!` // ${JSON.stringify(msg, null, "\t")}`
+            // status.textContent = `Loaded!` // ${JSON.stringify(msg, null, "\t")}`
             const rawHoles = msg.content.info.visibleGoals
             const holes = []
             for (const h of rawHoles) {
