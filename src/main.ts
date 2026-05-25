@@ -235,6 +235,7 @@ let view = new EditorView({
 function saveAndTypecheck() {
     lastGoal = -1
     showGoalAsIs = true
+    view.dispatch({ effects: setErrorHighlight.of([]) })
     ws.send(JSON.stringify({ kind: 'SaveAndTypecheck', content: view.state.doc.toString() }));
     status.textContent = 'Syncing...';
 }
