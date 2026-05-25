@@ -341,6 +341,21 @@ ws.onmessage = (e) => {
 
     if (msg.kind === 'holes') {
 
+        if ('visibleGoals' in msg.content.info) {
+            view.dispatch({ effects: setSyntaxHighlight.of(pendingHighlights) })
+            pendingHighlights = []
+            status.textContent = `Loaded!` // ${JSON.stringify(msg, null, "\t")}`
+            const rawHoles = msg.content.info.visibleGoals
+            const holes = []
+            for (const h of rawHoles) {
+                const ch = h.constraintObj
+                for (const r of ch.range) {
+                    holes.push({ id: ch.id, from: r.start.pos - 1, to: r.end.pos - 1 })
+                }
+            }
+            view.dispatch({ effects: setGoalHighlight.of(holes) })
+        }
+
         if (msg.content.info.kind === 'Error') {
             pendingHighlights = []
             // status.textContent = `Error: ${JSON.stringify(msg)}`
@@ -410,21 +425,10 @@ ws.onmessage = (e) => {
             GoalHave.textContent = ''
             GoalContext.textContent = ''
         } 
+    }
 
-        if ('visibleGoals' in msg.content.info) {
-            view.dispatch({ effects: setSyntaxHighlight.of(pendingHighlights) })
-            pendingHighlights = []
-            // status.textContent = `Loaded!` // ${JSON.stringify(msg, null, "\t")}`
-            const rawHoles = msg.content.info.visibleGoals
-            const holes = []
-            for (const h of rawHoles) {
-                const ch = h.constraintObj
-                for (const r of ch.range) {
-                    holes.push({ id: ch.id, from: r.start.pos - 1, to: r.end.pos - 1 })
-                }
-            }
-            view.dispatch({ effects: setGoalHighlight.of(holes) })
-        }
+    if (msg.kind === 'RunningInfo') {
+        status.textContent = `Loading:\n`+msg.content.message.replace(/\s*\(.*?\)/g, '').trim()
     }
 
     if (msg.kind === 'GiveAction') {

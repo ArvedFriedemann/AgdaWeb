@@ -1,7 +1,8 @@
 // npx tsx Server.ts
-import { spawn, ChildProcessWithoutNullStreams } from 'child_process';
+import { spawn, ChildProcessWithoutNullStreams, execSync } from 'child_process';
 import { createWriteStream } from 'fs';
 
+import os from 'os'
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
@@ -16,40 +17,51 @@ class AgdaServer {
     }
 
     private spawn() {
-        this.agda = spawn('agda', ['--interaction-json', '--no-unicode'], {
-            cwd: './',
+
+        this.agda = spawn('agda', [
+            '--interaction-json',
+            '--no-unicode',
+            // `--library-file=${os.homedir()}/.agda/libraries`
+        ], {
+            // cwd: './',
+            cwd: path.resolve(__dirname),
             stdio: ['pipe', 'pipe', 'pipe']
         })
 
         const logFile = createWriteStream('agda.log'); //TODO: different file for different servers
-        this.agda?.stderr.on('data', (chunk: Buffer) => logFile.write(chunk));
+        this.agda.stderr.on('data', (chunk: Buffer) => logFile.write(chunk));
 
         let buf = ''
-        this.agda?.stdout.on('data', (chunk: Buffer) => {
+        this.agda.stdout.on('data', (chunk: Buffer) => {
             buf += chunk.toString()
-            const parts = buf.split('JSON>');
+            const lines = buf.split('\n')
 
-            // Last part is incomplete (not yet followed by 'JSON>')
-            buf = parts.pop() ?? '';
+            // Last part is incomplete (not yet followed by '\n>')
+            buf = lines.pop() ?? '';
 
-            for (const lines of parts) {
-                for (const part of lines.split('\n').filter(l => l.trim())) {
-                    let msg = undefined
-                    try {
-                        msg = JSON.parse(part)
-                        console.log('[DECODED]:\n' + JSON.stringify(msg, null, "\t"))
+            for (const part of lines) {
+                const trimmed = part.trim()
+                if (!trimmed || trimmed === 'JSON>') continue
 
-                        if (['DisplayInfo', 'MakeCase'].includes(msg.kind)) {
-                            this.clearRequestTimeout()
-                        }
+                // for (const part of lines.split('\n').filter(l => l.trim())) {
+                let msg = undefined
+                try {
+                    msg = JSON.parse(part)
+                    console.log('[DECODED]:\n' + JSON.stringify(msg, null, "\t"))
 
-                        for (const lstn of this.listeners.get(msg.kind) ?? []) {
-                            lstn(msg)
-                        }
-                    } catch (e) {
-                        console.log('parse error on input:\n' + part)
+                    if (msg.kind === 'RunningInfo') {
+                        this.startRequestTimeout(15_000) // still alive, reset timer
+                    } if (['DisplayInfo', 'MakeCase'].includes(msg.kind)) {
+                        this.clearRequestTimeout()
                     }
+
+                    for (const lstn of this.listeners.get(msg.kind) ?? []) {
+                        lstn(msg)
+                    }
+                } catch (e) {
+                    console.log('parse error on input:\n' + part)
                 }
+                // }
             }
             // console.log(chunk.toString())
         });
@@ -84,7 +96,7 @@ class AgdaServer {
 
     public load(adr: String) {
         //TODO: WARNING: Verify proper address here!
-        this.runCommand(`IOTCM "." Interactive Direct (Cmd_load "${adr}" [])`)
+        this.runCommand(`IOTCM "${adr}" Interactive Direct (Cmd_load "${adr}" [])`)
     }
 
     public holeInfo(adr: String, id: number) {
@@ -193,6 +205,7 @@ function startServer() {
         AgdaServ.subscribe('HighlightingInfo', (msg) => ws.send(JSON.stringify({ kind: 'highlight', content: msg })))
         AgdaServ.subscribe('MakeCase', (msg) => ws.send(JSON.stringify({ kind: 'MakeCase', content: msg })))
         AgdaServ.subscribe('GiveAction', (msg) => ws.send(JSON.stringify({ kind: 'GiveAction', content: msg })))
+        AgdaServ.subscribe('RunningInfo', (msg) => ws.send(JSON.stringify({ kind: 'RunningInfo', content: msg })))
 
         ws.on('message', (data: Buffer) => {
             const msg: ClientMessage = JSON.parse(data.toString())
