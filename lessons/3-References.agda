@@ -72,3 +72,11 @@ id = {!  !}
 
 hobby : Ref Person Hobby
 hobby = {!  !} 
+
+
+
+{-
+Arbeitsauftrag: Löst die Löcher und reflektiert:
+- Welche logischen Bausteine sind notwendig im Umgang mit Referenzen?
+- Wie erklären sich durch diese Bausteine die Lernhürden für Schüler*innen im Umgang mit Referenzen?
+-}

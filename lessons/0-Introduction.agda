@@ -24,3 +24,9 @@ if x then a else b = {!  !}
 
 ite-eq : (b : Bool) -> if b then false else true === not b
 ite-eq b = {!  !} 
+
+
+{-
+Arbeitsauftrag: Löst die Löcher und reflektiert:
+- Was hat Agda an features, die im Unterricht hilfreich sein können?
+-}

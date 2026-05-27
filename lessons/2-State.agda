@@ -96,3 +96,12 @@ mul n s = {!  !}
 
 mul-test : mul 4 3 === 12
 mul-test = {!  !} 
+
+
+
+
+{-
+Arbeitsauftrag: Löst die Löcher. Reflektiert für die didaktische Analyse:
+- Was sind die kleinsten logischen Bausteine des Lerninhalts "Zustand"
+- Wie erklären sich durch diese Bausteine die Lernhürden für Schüler*innen im Umgang mit imperativen Sprachen?
+-}

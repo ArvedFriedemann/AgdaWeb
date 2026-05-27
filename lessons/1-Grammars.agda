@@ -59,3 +59,12 @@ data _===_ {A : Type} (a : A) : A -> Type where
 -- Does this even work?
 translate-o-übersetze-id : (s : Satz) -> translate (übersetze s) === s
 translate-o-übersetze-id s = {!  !} 
+
+
+
+
+{-
+Arbeitsauftrag: Löst die Löcher. Überlegt euch anschließend Aufgabenstellungen:
+- Wie könnte man diese Aufgabe weiter öffnen?
+- Wie könnte eine Transferaufgabe zu Curriculumsinhalten aussehen?
+-}

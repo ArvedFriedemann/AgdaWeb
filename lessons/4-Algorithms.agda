@@ -47,3 +47,11 @@ bubblesort' n xs = {!  !}
 
 bubblesort : List Nat -> List Nat
 bubblesort xs = {!  !} 
+
+
+
+{-
+Arbeitsauftrag: Löst die Löcher und reflektiert:
+- Welche Algorithmen sind in imperativer Programmierung lernförderlicher implementierbar?
+- Welche Algorithmen sind in funktionaler Programmierung lernförderlicher implementierbar?
+-}
