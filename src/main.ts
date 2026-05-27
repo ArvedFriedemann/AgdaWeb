@@ -31,6 +31,7 @@ let showGoalAsIs: bool = true
 let goalNormalised: string = ""
 let goalAsIs: string = ""
 let showingHint = false
+let justGaveAction = false
 
 function updateGoalText() {
     if (showGoalAsIs) {
@@ -208,7 +209,7 @@ const holeClickHandler = EditorView.domEventHandlers({
 
 
 let startState = EditorState.create({
-    doc: "Type = Set\n\ndata Bool : Type where\n    false : Bool\n    true  : Bool\n\nnot : Bool -> Bool\nnot false = true\nnot true  = false\n\ndata _===_ {A : Type} (a : A) : A -> Type where\n    refl : a === a\n\nnot-not-id : (b : Bool) -> not (not b) === b\nnot-not-id false = {!!}\nnot-not-id true  = {!!}",
+    doc: "Type = Set\n\ndata Hello : Type where\n    World : Hello\n\ngreeting : Hello\ngreeting = {!!}",
     extensions: [
         basicSetup,
         holeField,
@@ -416,6 +417,17 @@ ws.onmessage = (e) => {
                 }
             }
             view.dispatch({ effects: setGoalHighlight.of(holes) })
+
+            if (rawHoles.length === 0) {
+                showingHint = true
+                if (!justGaveAction) {
+                    GoalHeader.textContent = 'All done!';
+                    GoalHave.textContent = '';
+                    GoalContext.textContent = '';
+                    lastGoal = -1;
+                }
+                justGaveAction = false
+            }
         }
 
         if (msg.content.info.kind === 'Error') {
@@ -499,6 +511,7 @@ ws.onmessage = (e) => {
     }
 
     if (msg.kind === 'GiveAction') {
+        justGaveAction = true
         showingHint = true
         GoalHeader.textContent = `Possible constructor:\n`
         GoalHeader.textContent += msg.content.giveResult.str
