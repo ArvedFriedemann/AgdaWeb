@@ -30,6 +30,7 @@ let lastGoal = -1
 let showGoalAsIs: bool = true
 let goalNormalised: string = ""
 let goalAsIs: string = ""
+let showingHint = false
 
 function updateGoalText() {
     if (showGoalAsIs) {
@@ -177,6 +178,7 @@ const holeClickHandler = EditorView.domEventHandlers({
                 showGoalAsIs = true
                 lastGoal = hole.id
             }
+            showingHint = false
             goalNormalised = 'Waiting for goal...'
             goalAsIs = 'Waiting for goal...'
             updateGoalText()
@@ -304,8 +306,10 @@ refineButton.onclick = () => {
 }
 
 GoalHeader.onclick = () => {
-    showGoalAsIs = !showGoalAsIs
-    updateGoalText()
+    if(!showingHint){
+        showGoalAsIs = !showGoalAsIs
+        updateGoalText()
+    }
 }
 
 
@@ -450,6 +454,7 @@ ws.onmessage = (e) => {
                 GoalHave.textContent = `Have: ${msg.content.info.goalInfo.expr}`
             } else {
                 if (msg.content.info.goalInfo.rewrite === 'Normalised') {
+                    showingHint = false
                     goalNormalised = `Goal:  ${msg.content.info.goalInfo.type}`
                     updateGoalText()
 
@@ -463,11 +468,13 @@ ws.onmessage = (e) => {
                     }
                     GoalContext.textContent = context
                 } else if (msg.content.info.goalInfo.rewrite === 'AsIs') {
+                    showingHint = false
                     goalAsIs = `Goal:  ${msg.content.info.goalInfo.type}`
                     updateGoalText()
                 }
             }
         } else if (msg.content.info.kind === 'IntroConstructorUnknown') {
+            showingHint = true
             GoalHeader.textContent = `Possible constructors:\n`
             for (const c of msg.content.info.constructors) {
                 GoalHeader.textContent += c + `\n`
@@ -475,10 +482,12 @@ ws.onmessage = (e) => {
             GoalHave.textContent = ''
             GoalContext.textContent = ''
         } else if (msg.content.info.kind === 'IntroNotFound') {
+            showingHint = true
             GoalHeader.textContent = `No hints found`
             GoalHave.textContent = ''
             GoalContext.textContent = ''
         } else if (msg.content.info.kind === 'Intro') {
+            showingHint = true
             GoalHeader.textContent = `Intro: ${msg.content.info.message}`
             GoalHave.textContent = ''
             GoalContext.textContent = ''
@@ -490,6 +499,7 @@ ws.onmessage = (e) => {
     }
 
     if (msg.kind === 'GiveAction') {
+        showingHint = true
         GoalHeader.textContent = `Possible constructor:\n`
         GoalHeader.textContent += msg.content.giveResult.str
         GoalHave.textContent = ''
