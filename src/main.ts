@@ -24,6 +24,7 @@ const giveButton = document.getElementById('give');
 const caseSplitButton = document.getElementById('case-split');
 const makeHoleButton = document.getElementById('make-hole');
 const refineButton = document.getElementById('refine');
+const loadBtn = document.getElementById('load-example') as HTMLButtonElement;
 
 let lastGoal = -1
 let showGoalAsIs: bool = true
@@ -333,6 +334,63 @@ ws.onmessage = (e) => {
         status.textContent = `Editing: ${msg.filename}`;
         editor.disabled = false;
         btn.disabled = false;
+
+        if (msg.lessons?.length) {
+            const lessonMap = new Map<string, string>();
+
+            // Group by folder
+            const groups = new Map<string, typeof msg.lessons>();
+            for (const lesson of msg.lessons) {
+                const parts = lesson.name.split('/');
+                const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : '';
+                if (!groups.has(folder)) groups.set(folder, []);
+                groups.get(folder)!.push(lesson);
+                lessonMap.set(lesson.name, lesson.content);
+            }
+
+            const loadBtn = document.getElementById('load-example') as HTMLButtonElement;
+
+            const dropdown = document.createElement('div');
+            dropdown.style.cssText = `
+            display: none; position: absolute;
+            background: #fff; border: 1px solid #ccc; border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            z-index: 100; min-width: 200px; max-height: 320px;
+            overflow-y: auto; padding: 4px 0;
+        `;
+            document.body.appendChild(dropdown);
+
+            for (const [folder, items] of groups) {
+                if (folder) {
+                    const label = document.createElement('div');
+                    label.textContent = folder;
+                    label.style.cssText = 'padding: 6px 12px 2px; font-size: 0.75em; color: #999; font-weight: bold; text-transform: uppercase;';
+                    dropdown.appendChild(label);
+                }
+                for (const { name, content } of items) {
+                    const item = document.createElement('div');
+                    item.textContent = name.split('/').pop()!.replace('.agda', '');
+                    item.style.cssText = 'padding: 6px 16px; cursor: pointer; font-size: 0.9em;';
+                    item.onmouseenter = () => item.style.background = '#f0f0f0';
+                    item.onmouseleave = () => item.style.background = '';
+                    item.onclick = () => {
+                        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: content } });
+                        dropdown.style.display = 'none';
+                    };
+                    dropdown.appendChild(item);
+                }
+            }
+
+            loadBtn.addEventListener('click', (e) => {
+                const rect = loadBtn.getBoundingClientRect();
+                dropdown.style.left = `${rect.left + window.scrollX}px`;
+                dropdown.style.top = `${rect.bottom + window.scrollY + 4}px`;
+                dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+                e.stopPropagation();
+            });
+
+            document.addEventListener('click', () => dropdown.style.display = 'none');
+        }
     }
 
     if (msg.kind === 'ack') {
@@ -424,11 +482,11 @@ ws.onmessage = (e) => {
             GoalHeader.textContent = `Intro: ${msg.content.info.message}`
             GoalHave.textContent = ''
             GoalContext.textContent = ''
-        } 
+        }
     }
 
     if (msg.kind === 'RunningInfo') {
-        status.textContent = `Loading:\n`+msg.content.message.replace(/\s*\(.*?\)/g, '').trim()
+        status.textContent = `Loading:\n` + msg.content.message.replace(/\s*\(.*?\)/g, '').trim()
     }
 
     if (msg.kind === 'GiveAction') {

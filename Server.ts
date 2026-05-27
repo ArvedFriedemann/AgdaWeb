@@ -188,6 +188,22 @@ function startServer() {
         res.end('Not found');
     });
 
+    const LESSONS_DIR = path.join(__dirname, 'lessons');
+    function scanLessons(dir: string, base = dir): { name: string; path: string; content: string }[] {
+        if (!fs.existsSync(dir)) return [];
+        return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) return scanLessons(full, base);
+            if (entry.name.endsWith('.agda'))
+                return [{
+                    name: path.relative(base, full), // e.g. "01-intro/Bool.agda"
+                    path: full,
+                    content: fs.readFileSync(full, 'utf8')
+                }];
+            return [];
+        });
+    }
+
     const wss = new WebSocketServer({ server });
 
     wss.on('connection', (ws: WebSocket) => {
@@ -199,7 +215,7 @@ function startServer() {
         fs.writeFileSync(filename, '')
         console.log('Created', filename)
 
-        ws.send(JSON.stringify({ kind: 'ready', filename }))
+        ws.send(JSON.stringify({ kind: 'ready', filename, lessons: scanLessons(LESSONS_DIR) }))
 
         AgdaServ.subscribe('DisplayInfo', (msg) => ws.send(JSON.stringify({ kind: 'holes', content: msg })))
         AgdaServ.subscribe('HighlightingInfo', (msg) => ws.send(JSON.stringify({ kind: 'highlight', content: msg })))
