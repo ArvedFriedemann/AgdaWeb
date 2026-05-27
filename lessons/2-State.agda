@@ -14,6 +14,15 @@ _>>_ : OP S -> OP S -> OP S
 (op1 >> op2) s = {!  !} 
 
 
+
+infix 1 _===_
+data _===_ {A : Type} (a : A) : A -> Type where
+    holds : a === a
+
+>>-test : (m : OP S) (s : S) -> (m >> m >> m) s === m (m (m s))
+>>-test m s = {!  !} 
+
+
 -- an operation that does nothing to the state
 NOP : OP S
 NOP s = {!  !} 
@@ -27,6 +36,10 @@ data Nat : Type where
 -- execute an operation n times
 loop : Nat -> OP S -> OP S
 loop n m = {!  !} 
+
+
+loop-test : (m : OP S) (s : S) -> (loop 3 m) s === (m >> m >> m) s  
+loop-test m s = {!  !} 
 
 
 
@@ -54,9 +67,17 @@ add3 : OP Nat
 add3 = {!  !} 
 
 
+add3-test : (n : Nat) -> add3 n === next (next (next n))
+add3-test n = {!  !} 
+
+
 -- add the given number to the state
 add : Nat -> OP Nat
 add n = {!  !} 
+
+
+add-test : add3 4 === 7
+add-test = {!  !} 
 
 
 -- add the square of the given number to the state
@@ -64,6 +85,14 @@ addSquare : Nat -> OP Nat
 addSquare n = {!  !} 
 
 
+addSquare-test : addSquare 4 3 === 19
+addSquare-test = {!  !} 
+
+
 -- multiply the state by the given number. What is missing to make this look nicer?
 mul : Nat -> OP Nat
 mul n s = {!  !} 
+
+
+mul-test : mul 4 3 === 12
+mul-test = {!  !} 
