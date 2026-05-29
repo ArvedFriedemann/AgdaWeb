@@ -12,7 +12,9 @@ import { EditorView, keymap, Decoration } from "@codemirror/view"
 import { defaultKeymap, insertTab } from "@codemirror/commands"
 import { basicSetup } from "codemirror"
 
-const ws = new WebSocket(`ws://${location.host}`);
+const saved = sessionStorage.getItem('agdaSessionFile');
+const ws = new WebSocket(saved ? `ws://${location.host}?resume=${encodeURIComponent(saved)}` : `ws://${location.host}`);
+
 const editor = document.getElementById('editor');
 const btn = document.getElementById('sync');
 const status = document.getElementById('status');
@@ -209,7 +211,7 @@ const holeClickHandler = EditorView.domEventHandlers({
 
 
 let startState = EditorState.create({
-    doc: "Type = Set\n\ndata Hello : Type where\n    World : Hello\n\ngreeting : Hello\ngreeting = {!!}",
+    doc: "",
     extensions: [
         basicSetup,
         holeField,
@@ -307,7 +309,7 @@ refineButton.onclick = () => {
 }
 
 GoalHeader.onclick = () => {
-    if(!showingHint){
+    if (!showingHint) {
         showGoalAsIs = !showGoalAsIs
         updateGoalText()
     }
@@ -336,6 +338,12 @@ ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
 
     if (msg.kind === 'ready') {
+        sessionStorage.setItem('agdaSessionFile', msg.filename);
+        if (msg.fileContent) {
+            view.dispatch({
+                changes: { from: 0, to: view.state.doc.length, insert: msg.fileContent }
+            });
+        }
         status.textContent = `Editing: ${msg.filename}`;
         editor.disabled = false;
         btn.disabled = false;

@@ -207,16 +207,30 @@ function startServer() {
 
     const wss = new WebSocketServer({ server });
 
-    wss.on('connection', (ws: WebSocket) => {
+    wss.on('connection', (ws: WebSocket, req: http.IncomingMessage) => {
+        const urlParams = new URLSearchParams(req.url?.split('?')[1] ?? '');
+        const existingFile = urlParams.get('resume');
+
+        const filename = (existingFile && fs.existsSync(existingFile))
+            ? existingFile
+            : `./sessions/session-${Date.now()}.agda`;
+
+        if (!fs.existsSync(filename)) {
+            fs.writeFileSync(filename, fs.readFileSync('./lessons/-Welcome.agda', 'utf8'));
+            console.log('Created', filename);
+        } else {
+            console.log('Resumed', filename);
+        }
+
         const AgdaServ = new AgdaServer(() => {
             ws.send(JSON.stringify({ kind: 'timeout' }))
         })
 
-        const filename = `./sessions/session-${Date.now()}.agda`
-        fs.writeFileSync(filename, '')
-        console.log('Created', filename)
-
-        ws.send(JSON.stringify({ kind: 'ready', filename, lessons: scanLessons(LESSONS_DIR) }))
+        ws.send(JSON.stringify({
+            kind: 'ready', 
+            filename, 
+            fileContent: fs.readFileSync(filename, 'utf8'),
+            lessons: scanLessons(LESSONS_DIR) }))
 
         AgdaServ.subscribe('DisplayInfo', (msg) => ws.send(JSON.stringify({ kind: 'holes', content: msg })))
         AgdaServ.subscribe('HighlightingInfo', (msg) => ws.send(JSON.stringify({ kind: 'highlight', content: msg })))
