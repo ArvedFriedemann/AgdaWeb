@@ -20,8 +20,7 @@ class AgdaServer {
 
         this.agda = spawn('agda', [
             '--interaction-json',
-            '--no-unicode',
-            '--hidden-argument-puns',
+            '--no-unicode'
             // `--library-file=${os.homedir()}/.agda/libraries`
         ], {
             // cwd: './',
