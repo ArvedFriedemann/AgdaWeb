@@ -66,7 +66,8 @@ const atomClass: Record<string, string> = {
     inductiveconstructor: "agda-ctor",
     bound: "agda-bound",
     primitive: "agda-primitive",
-    hole: "agda-hole",  // already styled
+    hole: "agda-hole",
+    comment: "agda-comment"
 }
 
 export const setSyntaxHighlight = StateEffect.define<{ from: number, to: number, cls: string }[]>()
@@ -545,7 +546,7 @@ ws.onmessage = (e) => {
             // console.log(`checking for payloads on ${JSON.stringify(msg, null, "\t")}`)
             for (const pl of msg.content.info.payload) {
                 if (pl.atoms.includes("error")) {
-                    console.log(`received payload ${JSON.stringify(pl, null, "\t")}`)
+                    // console.log(`received payload ${JSON.stringify(pl, null, "\t")}`)
                     ranges.push({ from: pl.range[0] - 1, to: pl.range[1] - 1 })
                     hadError = true
                 }
@@ -593,34 +594,3 @@ ws.onmessage = (e) => {
         status.textContent = `Server timeout.\nMaybe a function is not terminating?`
     }
 };
-
-/*
-
-{
-    "clauses": [
-        "not false = ?",
-        "not true = ?"
-    ],
-    "interactionPoint": {
-        "id": 0,
-        "range": [
-            {
-                "end": {
-                    "col": 13,
-                    "line": 6,
-                    "pos": 89
-                },
-                "start": {
-                    "col": 9,
-                    "line": 6,
-                    "pos": 85
-                }
-            }
-        ]
-    },
-    "kind": "MakeCase",
-    "variant": "Function"
-}
-
-
-*/
